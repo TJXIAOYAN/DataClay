@@ -25,7 +25,7 @@ Drag to orbit and hover over the chart to match a sample to its height. The prev
 
 | Mode | Input | How the profile is made |
 | --- | --- | --- |
-| Audio | Record up to 60 seconds or load a file up to 32 MB | Relative energy over 52 time intervals, with isolated spikes reduced and dynamic range compressed |
+| Audio | Record up to 60 seconds or load a file up to 32 MB | Accents widen the vessel and pauses narrow it. Longer recordings use up to 104 intervals to shape the body. The timeline summarizes them in 52 bars |
 | Photo | Choose or drop an image up to 32 MB. Try JPEG, PNG or WebP | Brightness in 52 horizontal bands controls the radius. Seven sampled colors form a gradient from foot to rim |
 | Text | Type a name, phrase or emoji up to 240 Unicode code points after NFC normalization | Character values and order modulate waves along the body. The characters are not engraved |
 | Date | Choose Birthday or Anniversary and enter a calendar date | Year, month and day set the waveform and palette. The two occasions give complementary curves for the same date |

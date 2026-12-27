@@ -121,7 +121,8 @@ function checkApp() {
   assert.notDeepEqual(text, otherText, 'Text has no effect');
 
   const { channels, sampleRate } = demoAudio();
-  const sound = profile(audioProfile(channels, sampleRate));
+  const demo = audioProfile(channels, sampleRate);
+  const sound = profile(demo);
   assert.deepEqual(sound, profile(audioProfile(channels, sampleRate)), 'Inconsistent audio profile');
   // Put an identical pulse near opposite ends of two recordings.
   const pulse = new Float32Array(sampleRate);
@@ -132,6 +133,26 @@ function checkApp() {
   assert.throws(() => audioProfile([new Float32Array(sampleRate)], sampleRate),
     'Silent recordings should be rejected');
   console.log('PASS deterministic profiles, distinct text and audio, silence rejection');
+
+  // The timeline stays at 52 bars even when the mesh uses more samples.
+  // Swapping adjacent loud and quiet intervals should change the model
+  // even when every pair has the same average loudness.
+  const rate = 5200;
+  const take = seconds => Float32Array.from({length:seconds*rate},
+    (_, i) => (i % 2 ? 1 : -1) * (Math.floor(i/1000) % 2 ? .8 : .15));
+  const full = take(20);
+  const a = audioProfile([full], rate);
+  const b = audioProfile([full.slice().reverse()], rate);
+  for (const [clip, bins] of [[demo,52], [audioProfile([take(12)],rate),72], [a,104]]) {
+    profile(clip);
+    assert.equal(clip.profile.length, bins);
+    assert(clip.profile.every(v => Number.isFinite(v) && v >= 0 && v <= 100));
+  }
+  assert.deepEqual(profile(a),profile(b));
+  const voice = (clip,gain) => makeMesh(clip.profile, 1, 31, 116, 'audio', gain).positions;
+  assert.notDeepEqual(voice(a,.96),voice(b,.96));
+  assert.deepEqual(voice(a,0),voice(b,0));
+  console.log('PASS adaptive audio detail, fixed timeline and zero intensity');
 
   const birthday = profile(dateProfile('2024-02-29', 'birthday'));
   const pair = profile(dateProfile('2024-02-29', 'anniversary'));
@@ -171,7 +192,8 @@ function checkApp() {
   assert(!exportModel(early, 'profile').equals(exportModel(late, 'profile')),
     'Audio timing has no effect on geometry');
   report('text', textModel, 120);
-  report('audio', exportModel(sound, 'profile', 1, 75, 140), 140);
+  report('audio', exportModel(demo.profile, 'audio', 1, 75, 140), 140);
+  report('long audio', exportModel(a.profile, 'audio', 1, 31, 116), 116);
   report('photo', exportModel(profile(photo), 'profile'), 120);
   report('birthday', exportModel(birthday, 'profile'), 120);
   report('CSV', exportModel(steps, 'profile'), 120);

@@ -489,7 +489,7 @@ html[lang=en] .control{grid-template-columns:64px minmax(0,1fr) 54px 115px}
 
   </div>
 </main>
-<footer><span><span class="dot"></span><span data-en="Processed locally · 3MF stores vertex colors. Color display depends on the reader. STL contains geometry only.">本地处理 · 3MF 保留顶点色，显示效果取决于读取软件。STL 仅保存几何。</span></span><span>DATACLAY &nbsp;/&nbsp; 0.4.1</span></footer>
+<footer><span><span class="dot"></span><span data-en="Processed locally · 3MF stores vertex colors. Color display depends on the reader. STL contains geometry only.">本地处理 · 3MF 保留顶点色，显示效果取决于读取软件。STL 仅保存几何。</span></span><span>DATACLAY &nbsp;/&nbsp; 0.4.2</span></footer>
 <dialog id="tableDialog">
   <div class="line"><h2 data-en="Paste data">粘贴数据</h2><button id="closeTable" aria-label="Close">×</button></div>
   <p data-en="Paste a CSV or copy cells from a spreadsheet. Use at least two numbers in one column. A header is optional.">粘贴 CSV，或直接复制表格中的单元格。可含表头，至少一列要有两个有效数字。</p>
@@ -511,7 +511,7 @@ html[lang=en] .control{grid-template-columns:64px minmax(0,1fr) 54px 115px}
   <div class="line"><h2 data-en="How it works">使用说明</h2><button id="guideClose" aria-label="Close">×</button></div>
   <p data-en="Read the chart from left to right and the vessel from base to rim. Explore the chart to highlight a section. Drag the model or use the arrow keys to rotate it.">图表从左到右，对应瓶底到瓶口。划过图表即可定位到瓶身。拖动模型或使用方向键旋转。</p>
   <p data-en="100% is the starting shape for each input mode. The angle and height show the actual degrees and millimeters used for export. Select Default to reset one slider, or Reset shape to restore the form, sliders and colors.">每个滑块的 100% 都对应当前模式的初始造型。角度和高度旁标出的度数、毫米数就是导出时的实际值。点「默认 100%」只恢复这一项，点「重置造型」可同时恢复器型、参数和配色。</p>
-  <p data-en="Audio · Load a file or record up to 60 seconds with permission. Stop to keep the take. Switching modes or hiding this page cancels an unfinished take. Save a WAV to keep your recording.">录音 · 可导入音频，或授权麦克风后录制最多 60 秒。停止即可回放或保存 WAV。录音中切换模式或隐藏页面会取消本次采集。</p>
+  <p data-en="Audio · Load a file or record up to 60 seconds. Accents widen the body and pauses narrow it. Longer takes use more samples along the vessel. Stop to play or save the WAV. Switching modes or hiding this page cancels an unfinished take.">录音 · 可导入音频，或授权麦克风后录制最多 60 秒。重音让瓶身鼓起，停顿让瓶身收窄。长录音会自动增加分析段数。停止即可回放或保存 WAV。录音中切换模式或隐藏页面会取消本次采集。</p>
   <p data-en="Photo · Load a JPEG, PNG or WebP. Brightness controls width and colors are sampled from bottom to top. Invert brightness to raise dark areas.">照片 · 选择 JPG、PNG 或 WebP 图片。亮度决定宽度，从下往上提取渐变色。反转明暗可让暗部向外凸起。</p>
   <p data-en="Text · Up to 240 Unicode code points. Their values and order modulate waves along the body. The letters are not engraved.">文字 · 最多 240 个 Unicode 码点。字符编码和顺序决定波形，文字本身不会刻在模型上。</p>
   <p data-en="Date · Choose a birthday or an anniversary. The occasion, year, month and day determine a repeatable curve and palette. The date is omitted from exports.">纪念日 · 选择生日或纪念日。类型和年月日共同决定轮廓和配色，日期原文不会写入导出文件。</p>
@@ -535,12 +535,34 @@ function makeMesh(signal, style = 0, twist = 60, height = 115, mode = "git", gai
   const peak = mode === "git" ? (Math.max(...values) || 1) : 1;
   const xyz = [], triangles = [];
 
-  // Smooth the 52 values without wrapping rim to base.
+  const strength = mode === 'git' ? .053 : mode === 'audio' ? .15 : .115;
+  const smoothing = mode === 'git' ? 1.45 : mode === 'draw' ? 1.0 : mode === 'audio' ? .82 : 1.2;
+  if (mode === 'audio' && gain > 0) {
+    // Share sharp jumps between neighbors. Alternate direction to avoid
+    // shifting accents toward one end of the vessel. Preserve the mean.
+    // Above unit gain, steep transitions grow more slowly than broad swells.
+    const step = 1.34 / (values.length * strength * Math.sqrt(Math.max(gain, 1)));
+    for (let pass = 0; pass < 64; pass++) {
+      let largest = 0;
+      const dir = pass % 2 ? -1 : 1;
+      for (let i = dir > 0 ? 1 : values.length - 2; i >= 0 && i < values.length; i += dir) {
+        const delta = values[i] - values[i-dir];
+        if (Math.abs(delta) <= step) continue;
+        const move = (delta - Math.sign(delta) * step) / 2;
+        values[i] -= move;
+        values[i-dir] += move;
+        largest = Math.max(largest, Math.abs(move));
+      }
+      if (largest < 1e-5) break;
+    }
+  }
+
+  // Smooth neighboring levels without wrapping the rim to the base.
   function activity(t) {
     const x = t * values.length - 0.5;
     let sum = 0, weights = 0;
     for (let j = 0; j < values.length; j++) {
-      const w = Math.exp(-0.5 * ((x - j) / (mode === "git" ? 1.45 : mode === "draw" ? 1.0 : 1.2)) ** 2);
+      const w = Math.exp(-0.5 * ((x - j) / smoothing) ** 2);
       sum += values[j] * w;
       weights += w;
     }
@@ -564,7 +586,6 @@ function makeMesh(signal, style = 0, twist = 60, height = 115, mode = "git", gai
     }
     // In freehand mode the drawn line replaces the outer profile.
     if (mode === 'draw') return [height * (.14 + .27 * a), height * [.022,.014,.032][style]];
-    const strength = mode === 'git' ? .053 : .115;
     return [height * (radius + strength * gain * (a - 0.45)), height * depth];
   }
 
@@ -724,7 +745,9 @@ function audioProfile(channels, sampleRate) {
   if (!peak) throw Error('silent');
   if (!Number.isFinite(peak)) throw Error('audio');
 
-  const bins = 52;
+  // Let longer takes use more of the 104 vertical steps in the mesh.
+  // Keep the timeline at 52 bars, including during a live recording.
+  const bins = Math.max(52, Math.min(104, Math.round(duration * 6)));
   const blocks = Math.min(32, Math.max(4, Math.round(duration / bins / 0.016)));
   const count = bins * blocks;
   const budget = Math.max(1, Math.floor(1040000 / count / channels.length));
@@ -763,12 +786,24 @@ function audioProfile(channels, sampleRate) {
   if (!rms.some(v => v > 0)) rms[Math.floor(peakAt * bins / n)] = peak;
   const active = rms.filter(v => v > 0).sort((a, b) => a - b);
   const ref = active[Math.ceil(0.96 * active.length) - 1];
-  const gate = 0.025 * ref;
-  const values = rms.map(v => {
+  // A continuous voice often has no silence in a long window. Subtract
+  // some of that baseline, with a cap so a steady tone stays steady.
+  const quiet = rms.slice().sort((a,b) => a-b)[Math.floor(bins * .1)];
+  const gate = Math.max(.025 * ref, Math.min(.55 * ref, .8 * quiet));
+  const profile = rms.map(v => {
     const level = Math.max(0, Math.min(1, (v - gate) / (ref - gate)));
-    return 100 * Math.log1p(4 * level) / Math.log(5);
+    return 100 * level;
   });
-  return {values, duration, peak};
+  // Weight boundary samples by overlap so a beat near a bar line isn't lost.
+  const values = Array.from({length:52}, (_,i) => {
+    const start = i * bins, end = start + bins;
+    let total = 0;
+    for (let j = Math.floor(start/52); j*52 < end; j++) {
+      total += profile[j] * (Math.min(end, (j+1)*52) - Math.max(start, j*52));
+    }
+    return Math.min(100, total / bins);
+  });
+  return {values, profile, duration, peak};
 }
 
 // Five wind and surf swells from deterministic filtered noise, with quiet ends.
@@ -1497,7 +1532,7 @@ function getValues(){
     case 'git': return samples[source];
   }
 }
-function kind(){return mode==='git'||mode==='draw'?mode:'profile';}
+function kind(){return ['audio','git','draw'].includes(mode)?mode:'profile';}
 function label(button,s){button.title=s;button.setAttribute('aria-label',s);}
 function copyForMode(){
   const i=modes.indexOf(mode);
@@ -1615,7 +1650,8 @@ function update(quick=false){
     input.setAttribute('aria-valuetext',percent+(unit?', '+value+unit:''));
     reset.disabled=value===base;
   }
-  model=prepare(makeMesh(getValues(),state.style,state.twist,state.height,kind(),state.amp/100));
+  const levels=mode==='audio'?sound.profile:getValues();
+  model=prepare(makeMesh(levels,state.style,state.twist,state.height,kind(),state.amp/100));
   $('dim').textContent='Ø '+(model.radius*2).toFixed(1)+' × '+state.height+' mm';
   captions(); render(quick);
 }
@@ -2053,7 +2089,8 @@ function previewTake(s){
   try{
     sound=audioProfile([s.buf.subarray(0,s.n)],s.rate);
   }catch{
-    sound={values:Array(52).fill(0),duration:progress,peak:0};
+    const silent=Array(52).fill(0);
+    sound={values:silent,profile:silent,duration:progress,peak:0};
   }
   chart(true);
 }
