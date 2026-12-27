@@ -1,12 +1,19 @@
 # DataClay · 把数据捏成花瓶
 
-说一句话，选一张照片，或者输入一个特别的日期，就能得到一只可以旋转、调色、导出的 3D 花瓶。下载 [index.html](index.html) 后用浏览器打开即可。七种模式都带有示例，无需安装、注册或连接打印机。
+**[在线体验 DataClay →](https://tjxiaoyan.github.io/DataClay/)** · [English](README.md) · [MIT](LICENSE) · [示例 CSV](sample.csv) · [自动测试](mesh-test.cjs)
 
-[English](README.md) · [MIT](LICENSE) · [示例 CSV](sample.csv) · [自动测试](mesh-test.cjs)
+说一句话，选一张照片，或者输入一个特别的日期，就能得到一只可以旋转、调色、导出的 3D 花瓶。七种模式都带有示例，无需安装、注册或连接打印机。
+
+<p align="center">
+  <a href="https://tjxiaoyan.github.io/DataClay/"><img src="./DataClay-QR.png" width="164" height="164" alt="在线体验 DataClay"></a><br>
+  用手机扫码，或直接点击二维码打开 DataClay。
+</p>
 
 ![从左到右为合成海浪声、日落山谷图、生日和每日步数生成的花瓶。高亮带从瓶底移动到瓶口。](demo.gif)
 
 ## 先试三件事
+
+打开[在线版](https://tjxiaoyan.github.io/DataClay/)即可体验。离线使用时，下载 [index.html](index.html) 后用浏览器打开。
 
 1. 进入默认的「录音」页，点「开始录音」。轻声说一句话，停顿，再提高音量。停止后回放，看高亮带怎样随声音从瓶底移向瓶口。也可以直接播放合成海浪声。
 2. 切到「照片」，拖入一张晚霞照片，点「反转明暗」比较两种轮廓。换过配色后，点「使用原图配色」可恢复照片里的颜色。

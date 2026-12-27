@@ -1,12 +1,19 @@
 # DataClay
 
-**Turn a voice, a photo or a date into a 3D vessel.** Download [index.html](index.html) and open it in a modern browser. Explore seven examples, adjust the shape and export a color 3MF. No install, account, server or printer required.
+**[Try DataClay online →](https://tjxiaoyan.github.io/DataClay/)** · [简体中文](README.zh-CN.md) · [MIT](LICENSE) · [Sample CSV](sample.csv) · [Tests](mesh-test.cjs)
 
-[简体中文](README.zh-CN.md) · [MIT](LICENSE) · [Sample CSV](sample.csv) · [Tests](mesh-test.cjs)
+**Turn a voice, a photo or a date into a 3D vessel.** Explore seven examples, adjust the shape and export a color 3MF. No installation, account or printer required.
+
+<p align="center">
+  <a href="https://tjxiaoyan.github.io/DataClay/"><img src="./DataClay-QR.png" width="164" height="164" alt="Open DataClay online"></a><br>
+  Scan with your phone or tap the QR code to open DataClay.
+</p>
 
 ![Four rotating vessels made from synthetic surf, a sunset illustration, a birthday and daily step counts. The highlighted band moves from the base to the rim.](demo.gif)
 
 ## Try it
+
+Use the [live demo](https://tjxiaoyan.github.io/DataClay/) or download [index.html](index.html) and open it in a modern browser for offline use.
 
 1. Start in **Audio**. Record a whisper, a pause and a louder phrase, then play it back. Or play the synthetic surf example without enabling the mic.
 2. In **Photo**, drop in a sunset. Try **Invert brightness** to change the silhouette while keeping the same colors.
