@@ -1,0 +1,2253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>DataClay · Shape your data in 3D</title>
+<style>
+:root{--type:#242922;--muted:#64675f;--subtle:#ecebe4;--brick:#af4e2c;--edge:#dedfd5;--paper:#fbfaf6}
+*{box-sizing:border-box}
+body{margin:0;color:var(--type);background:var(--paper);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer;border:1px solid var(--edge);background:transparent;border-radius:10px}
+button:hover,select:hover{border-color:#918c7d}
+button:focus-visible,select:focus-visible,textarea:focus-visible,canvas:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #357c88;outline-offset:3px}
+button:active{transform:translateY(1px)}
+button,header,.line,.row,.brand,footer,.group{display:flex;align-items:center}
+.line,header,footer{justify-content:space-between}
+button{justify-content:center;gap:8px;line-height:1.3;font-weight:550;padding:10px 14px}
+header,main,footer{width:min(1190px,92%);margin:auto}
+header{height:84px;border-bottom:1px solid var(--edge)}
+.brand{gap:10px;font-size:24px;font-weight:700;letter-spacing:-1px}
+.brand span{font:500 11px Consolas,monospace;letter-spacing:.04em;color:var(--muted);padding:3px 6px;border:1px solid var(--edge);border-radius:5px}
+header .row{gap:24px;font-size:13px;color:var(--muted)}
+header button{padding:6px 12px;border-radius:24px;font-size:13px;color:var(--type)}
+svg{flex-shrink:0;vertical-align:middle}
+.dot{display:inline-block;width:7px;height:7px;background:#67845d;border-radius:50%;margin-right:6px}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(365px,1fr);gap:clamp(32px,5vw,80px);padding:32px 0}
+.stage{background:#ebe6db;position:relative;overflow:hidden;border-radius:20px;min-height:470px;flex:1}
+#scene{position:absolute;width:100%;height:100%;cursor:grab;touch-action:none;outline-offset:-5px}
+#scene:active{cursor:grabbing}
+.tag,.dim,.orbit,.reset{position:absolute;pointer-events:none;font:12px/1.5 Consolas,monospace;letter-spacing:.035em;color:#5b574e}
+.tag{left:24px;top:23px;display:flex;gap:11px;align-items:center}
+.tag b{color:var(--brick);font-weight:600}
+.dim{bottom:20px;left:24px;font-size:12px}
+.orbit{right:22px;bottom:20px;display:flex;align-items:center;gap:7px;font:13px "Segoe UI","Microsoft YaHei",sans-serif}
+.reset{right:19px;top:16px;pointer-events:auto;padding:9px;border-radius:50%;border:1px solid #d6d0c4;background:#fff7}
+.preview{display:flex;flex-direction:column;min-width:0}
+.timeline{margin-top:20px}
+.timeline .line{font-size:13px;font-weight:600}
+#readout{font-weight:400;color:var(--muted);font-size:12px}
+#bars{display:flex;align-items:end;height:58px;gap:clamp(1px,.28vw,4px);padding-top:9px;cursor:crosshair;touch-action:pan-y}
+#bars i{flex:1;background:#c37854;min-height:3px;border-radius:3px 3px 1px 1px;pointer-events:none}
+#bars i.over{background:#242922;opacity:1!important}
+#bars i.zero{background:#cecbbf}
+#dates{display:flex;justify-content:space-between;color:var(--muted);font:12px Consolas,monospace;padding-top:8px}
+.panel{align-self:center;padding:6px 0}
+.eyebrow{color:var(--brick);font:600 12px Consolas,monospace;letter-spacing:.13em}
+h1{font-size:clamp(31px,2.62vw,43px);line-height:1.18;letter-spacing:-.045em;margin:11px 0 12px}
+p{color:var(--muted);margin:0;line-height:1.7}
+.panel p{font-size:14px}
+section{margin-top:24px}
+section .row{gap:10px}
+select{flex:1;min-width:0;padding:11px 10px;background:var(--paper);font-size:14px}
+#open{height:45px;font-size:14px;background:#efeee6;border-color:#efeee6}
+#open:hover{background:#e2e0d5}
+label,.label{font-size:14px;font-weight:600}
+section>.label{display:block;margin-bottom:10px}
+#shapes button{flex:1;min-width:0;padding:13px 2px;gap:9px;font-size:14px}
+#shapes svg{width:26px;height:34px;fill:#8f9388}
+#shapes button[aria-pressed=true]{color:#994222;border-color:#b65731;background:#f7eae0}
+#shapes button[aria-pressed=true] svg{fill:#b75731}
+#colors{display:flex;gap:13px;padding:3px}
+#colors button{border:1px solid #0001;border-radius:50%;width:26px;height:26px;padding:0}
+#colors button[aria-pressed=true]{outline:1.5px solid var(--type);outline-offset:3px}
+.control{display:grid;grid-template-columns:72px 1fr 70px;gap:12px;align-items:center;margin-top:20px}
+.control output{text-align:right;font:14px Consolas,monospace}
+input[type=range]{appearance:none;cursor:pointer;width:100%;margin:0;height:5px;border-radius:10px;background:linear-gradient(to right,var(--type) var(--v),#dfdfd4 var(--v))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:var(--type)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-radius:50%;background:var(--type)}
+.export{margin-top:29px;gap:10px}
+.export button{height:50px;flex:1}
+.export button:first-child{flex:1.32}
+.primary{background:var(--type);border-color:var(--type);color:#fff}
+.primary:hover{background:#3a4037}
+footer{font-size:12px;color:var(--muted);border-top:1px solid var(--edge);gap:20px;padding:18px 0 26px}
+footer span:last-child{font-family:Consolas,monospace;white-space:nowrap}
+dialog{width:min(94%,540px);padding:26px;border:none;border-radius:18px;background:var(--paper);color:var(--type)}
+dialog::backdrop{background:#19181172}
+dialog h2{margin:0;font-size:23px}
+dialog p{font-size:14px;margin:13px 0}
+#close{padding:6px 10px;font-size:18px}
+code{font:13px/1.6 Consolas,monospace;display:block;word-break:break-all;padding:12px 14px;border-radius:9px;background:#eae9e1;user-select:all}
+textarea{width:100%;height:140px;padding:10px;border:1px solid var(--edge);background:white;border-radius:10px;font:14px/1.4 Consolas,monospace;resize:vertical}
+#status{font-size:13px;color:var(--brick);min-height:21px;margin:6px 0 12px}
+@media(min-width:901px) and (max-height:820px){header{height:67px}main{padding:22px 0}section{margin-top:18px}.control{margin-top:16px}.export{margin-top:23px}.stage{min-height:412px}.panel{padding:0}.timeline{margin-top:14px}}
+@media(max-width:900px){main{gap:24px;grid-template-columns:1fr 350px}.stage{min-height:390px}.dim{left:14px;bottom:15px}.orbit{right:14px;bottom:15px}.tag{left:16px;top:16px}.reset{top:11px;right:12px}.panel p{font-size:13px}}
+@media(max-width:760px){header{height:63px}.brand{font-size:21px}.brand span,header .row>span,footer span:last-child{display:none}main{display:flex;flex-direction:column;padding:17px 0 26px;gap:24px}.preview{display:contents}.stage{flex:none;min-height:0;height:clamp(295px,46svh,460px)}.timeline{margin-top:-7px}#bars{height:43px}.panel{width:100%;padding:0}section{margin-top:18px}.panel p{font-size:14px}.eyebrow{display:none}h1{font-size:29px;margin:0 0 6px}.orbit,.dim{font-size:11px}.tag{font-size:11px}.export button{padding:10px 5px}#shapes button{font-size:13px;gap:5px}#open{padding:9px}footer{font-size:11px}}
+
+[hidden]{display:none!important}
+header{position:relative}
+header .row{gap:6px}
+header .row button:first-child{border-color:transparent}
+header .row button:first-child:hover{background:var(--subtle)}
+header nav{display:flex;position:absolute;left:50%;transform:translateX(-50%);padding:4px;background:#eeede6;border-radius:13px;gap:3px}
+header nav button{font-size:14px;padding:11px 22px;border-radius:10px;white-space:nowrap;border:none;color:#53554d}
+header nav button:hover{background:#e3e1d7}
+header nav button[aria-pressed=true],.smallIcon{background:var(--type);color:#fff}
+nav svg,.icon,.reset svg,.smallIcon svg{height:18px;width:18px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+main{grid-template-columns:minmax(0,1.5fr) minmax(400px,1fr);gap:clamp(28px,4.6vw,64px)}
+.panel{min-width:0;align-self:center;padding:0}
+.stage{min-height:435px;flex:1;max-height:620px}
+.tag{display:flex;max-width:50%;white-space:nowrap;gap:8px}
+.tag b{color:#725a46}
+#spin{right:65px}
+#spin[aria-pressed=true]{background:var(--type);color:white}
+.reset:hover{background:white}
+#shapes button{padding:10px 0}
+#shapes svg{width:23px;height:31px}
+.eyebrow{color:#9f4d30}
+h1{font-size:clamp(27px,2.36vw,36px);margin:10px 0 8px;letter-spacing:-.035em}
+#intro{font-size:14px;line-height:1.7}
+section{margin-top:20px}
+.block{margin-top:17px}
+#shapeBlock{border-top:1px solid var(--edge);padding-top:18px}
+.minor{font-size:13px;padding:4px 0;gap:5px;color:#656759;white-space:nowrap;border:none}
+.minor svg{width:15px}
+.minor:hover{color:#983f19}
+button:disabled{opacity:.45;cursor:default}
+#bars i{background:var(--chart,#b95c34)}
+#bars i.zero{background:#ccc6b4}
+#bars i.over{background:#292e2b}
+#bars.wave{align-items:center}
+#bars.wave i{border-radius:8px}
+#dates{font-size:11px}
+#dates span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22%}
+#readout{max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#colors button{width:25px;height:25px}
+.control{margin-top:18px}
+.export{margin-top:24px}
+#dropAudio{width:100%;background:#f1f0e9;min-height:54px;border:1px dashed #b8b9ac;color:#41473d;font-size:14px}
+#dropAudio.drag,#dropAudio:hover{background:#e5ebe9;border-color:#456775}
+#player{gap:10px;margin-top:9px}
+.smallIcon{border-radius:50%;padding:7px;flex-shrink:0}
+#track{font-size:13px;flex:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#clock,#len{font:12px Consolas,monospace;color:var(--muted)}
+#clock{white-space:nowrap}
+.warn{color:#a2492a;font-size:12px}
+#textBlock .line{gap:6px}
+.textWrap{position:relative}
+#words{display:block;font-family:inherit;font-size:16px;line-height:1.5;padding:10px 12px 20px;resize:vertical;min-height:80px;height:80px;background:#fffdf9}
+#len{position:absolute;bottom:6px;right:16px;background:#fffdf9}
+#swapText{margin-left:auto}
+.drawing{position:relative}
+.drawing span{position:absolute;pointer-events:none;font-size:11px;left:10px;top:7px;color:#756e5e}
+.drawing span+span{bottom:7px;top:auto}
+#pad{display:block;width:100%;height:192px;border:1px solid #dcd8c9;border-radius:12px;touch-action:none;cursor:crosshair;background:#f5f3ec}
+.tools{margin-top:4px}
+#guideClose{padding:6px 10px;font-size:18px}
+dialog{max-height:92svh}
+#guide p{font-size:14px}
+#guide p:last-child{border-top:1px solid var(--edge);padding-top:13px;font-size:13px}
+@media(min-width:761px) and (max-height:820px){
+  main{padding:18px 0}header{height:67px}.stage{min-height:390px}section{margin-top:15px}
+  .control{margin-top:15px}#shapeBlock{padding-top:14px}.export{margin-top:19px}
+  h1{font-size:29px}#pad{height:155px}.timeline{margin-top:13px}#bars{height:48px}
+}
+@media(max-width:1020px){
+  header nav button{padding:10px 15px}
+  .brand{font-size:21px}
+  main{grid-template-columns:minmax(0,1fr) minmax(350px,.9fr);gap:22px}
+  .tag{left:16px;top:18px}
+  .reset{right:12px;top:12px;padding:7px}#spin{right:53px}
+  .orbit,.dim{font-size:11px}.orbit{right:14px}.dim{left:14px}
+  #readout{max-width:52%;font-size:11px}
+}
+@media(max-width:890px){
+  header nav button{padding:9px 11px;gap:5px}
+  header .row button{padding:7px 9px}
+  .brand{font-size:20px;gap:6px}
+  main{gap:18px}
+}
+@media(max-width:760px){
+  footer>span:first-child>span:last-child{display:inline;font-family:inherit;white-space:normal}
+  header{height:auto;padding:10px 0 14px;flex-wrap:wrap;row-gap:9px;border:none}
+  header nav{order:3;position:static;transform:none;width:100%}
+  header nav button{flex:1;padding:9px 0;font-size:13px}
+  main{display:flex;gap:18px;padding:0 0 20px}
+  .preview{display:contents}
+  .stage{flex:none;min-height:0;height:clamp(260px,39svh,400px);border-radius:16px}
+  .tag{left:14px;top:13px;font-size:10px}
+  .reset{padding:7px;top:8px;right:9px}#spin{right:47px}
+  .orbit,.dim{font-size:10px;bottom:10px}
+  .tag{font-size:10px;max-width:27%;white-space:normal}
+  .stage{min-height:305px}
+  .timeline{margin-top:-5px}.timeline .line{font-size:12px}
+  #dates{padding-top:6px}#bars{height:38px}
+  .eyebrow{display:block;font-size:11px}
+  .panel{padding:0}
+  .panel h1{font-size:25px;margin:3px 0}
+  #intro{font-size:13px}#shapeBlock{padding-top:16px}
+  #pad{height:200px}.block{margin-top:13px}
+  #colors{gap:11px}
+  .control{margin:18px 0}
+  .export{margin-top:20px}
+}
+@media(max-width:365px){nav svg{width:15px}.reset{padding:5px}#spin{right:44px}#clock{font-size:10px}.minor{font-size:12px}.export button{font-size:14px}}
+
+/* Recorder and surface finishes */
+#soundActions button{white-space:nowrap;min-height:45px;font-size:14px;padding:10px}
+#mic{background:#2e455d;color:#fff;border-color:#2e455d;flex:1}
+#mic:hover{background:#25394e}
+#mic.recording{background:#ad4232;border-color:#ad4232}
+#mic.recording svg{width:11px;height:11px;border-radius:2px;background:#fff;stroke:none}
+#dropAudio{width:auto;flex:1.35}
+#soundActions #discard{padding:8px 0;min-width:50px}
+#micTime{font:13px Consolas,monospace;white-space:nowrap}
+#recorder{height:34px;gap:18px;margin-top:9px}
+#micStatus{color:#a63829;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+#micStatus:before{content:'';border-radius:50%;background:#b93b25;width:8px;height:8px}
+#meter{flex:1;height:12px;border-radius:3px;overflow:hidden;background:#e3e1d9;mask-image:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
+#meter i{display:block;height:100%;background:linear-gradient(90deg,#537564,#a1a858,#c66632);transition:width .1s linear}
+#audioNotice:not(:empty){margin-top:7px}
+#player{flex-wrap:wrap}
+#player .minor{color:#31577e}
+#track{min-width:38px}
+#bars i.over{background:#352f20!important}
+#finishTools{width:100%;min-width:0}
+.swatchHeading{gap:8px}
+.swatchHeading .label{font-size:14px;min-width:50px;flex:1}
+#colors{gap:clamp(8px,.85vw,13px)}
+.swatches button,#colors button{border-radius:50%;width:24px;height:24px;border:1px solid #0002;padding:0}
+.swatches button:hover{box-shadow:0 0 0 3px #363b371e}
+.swatches button[aria-pressed=true]{outline:1.5px solid #2f352f;outline-offset:3px}
+#openPalette{font-size:13px;padding:7px 9px;gap:5px;color:#363e34}
+#openPalette .icon{width:14px;height:14px}
+#openPalette[aria-expanded=true] .icon{transform:rotate(180deg)}
+#swatchPanel{margin:12px 0 3px;background:#f0efe9;border-radius:13px;padding:16px}
+#swatchPanel .line{font-size:13px;font-weight:600;gap:8px}
+#swatchPanel .swatches{display:grid;grid-template-columns:repeat(8,auto);justify-content:space-between;row-gap:11px;width:79%}
+#swatchPanel .line+.line,.customLine{margin-top:14px;padding-top:14px;border-top:1px solid #dcdad0}
+#swatchPanel .customLine{gap:10px;justify-content:space-between}
+#customStyle{font-size:13px;flex:none;width:115px;padding:7px 3px;border-radius:7px}
+.customLine label{display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;font-weight:500}
+.customLine input{width:28px;height:28px;padding:0;background:none;border:none;cursor:pointer}
+.customLine input::-webkit-color-swatch-wrapper{padding:1px}
+.customLine input::-webkit-color-swatch{border-radius:6px;border:1px solid #0002}
+@media(min-width:761px){
+ .paletteOpen .preview{align-self:start;position:sticky;top:10px;height:clamp(530px,78svh,718px)}
+ .paletteOpen .panel{align-self:start}
+}
+@media(max-width:1060px){
+ #colors{gap:9px}#colors button,.swatches button{width:21px;height:21px}
+ #swatchPanel{padding:13px 11px}
+ #swatchPanel .customLine{gap:5px}
+ #customStyle{width:105px;font-size:12px}
+ #soundActions button{padding:9px 7px;font-size:13px}
+}
+@media(max-width:760px){
+ #finishTools{margin:-3px 0}
+ #finishHome{display:none}
+ .paletteOpen .stage{height:clamp(235px,40svh,380px);min-height:235px}
+ .paletteOpen #swatchPanel{margin-bottom:6px}
+}
+@media(max-width:405px){
+ #colors{gap:8px}#colors button{width:20px;height:20px}
+ #colors button:nth-child(3){display:none}
+ #openPalette{font-size:12px;padding:7px;gap:2px}
+ #swatchPanel .line{font-size:12px}
+ #swatchPanel .swatches{width:78%}
+ #swatchPanel .swatches button{width:19px;height:19px}
+ .customLine input{width:23px;height:23px}
+ #customStyle{width:93px}
+ #soundActions button{font-size:12px;padding:7px}
+ #player{gap:6px}
+}
+
+
+/* Seven local data sources */
+header nav{gap:2px}
+header nav button{padding:11px clamp(11px,1.02vw,17px);gap:7px}
+header nav svg{width:17px;height:17px}
+#modeIndex{letter-spacing:.12em}
+#photoBlock.dragging,#csvBlock.dragging{outline:2px dashed #b26a42;outline-offset:6px;border-radius:6px}
+.photoRow{display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:stretch}
+#dropPhoto{width:112px;height:78px;padding:0;overflow:hidden;border-radius:9px}
+#thumb{width:100%;height:100%;display:block}
+.photoCtl{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+#photoInfo,#rowCount,#rangeInfo,#dateInfo,.newActions{font-size:12px;color:var(--muted)}
+#photoStops{height:10px;border-radius:5px}
+#choosePhoto,#chooseCSV,#pasteCSV{font-size:14px;padding:9px 13px;border-color:#d3d4cb}
+#choosePhoto,#chooseCSV{color:#fff;background:#344941;border-color:#344941}
+#choosePhoto:hover,#chooseCSV:hover{background:#496254}
+.newActions{margin-top:6px;gap:9px}
+.newActions .minor{color:#275d55}
+.datesForm input{min-width:0;font-family:inherit;font-size:15px;padding:9px 11px;flex:1;background:#fffdf9;border-radius:9px;border:1px solid var(--edge);height:45px}
+.datesForm select{height:45px;min-width:92px}
+.datesForm input:invalid{border-color:#a94e2d}
+#csvSource #sampleCSV{margin-left:auto}
+.columnRow{margin-top:14px}
+#column{flex:1;overflow:hidden;text-overflow:ellipsis;height:39px;padding:7px 9px}
+#closeTable{padding:5px 10px;font-size:20px}
+#useTable{margin-top:14px;margin-left:auto}
+#csvText{min-height:165px}
+.export button{padding:10px 7px;min-width:0;white-space:nowrap}
+.export button:first-child{flex:1.6}
+#exportStatus{font-size:12px;line-height:1.4;position:relative;color:#356055;text-align:center}
+#exportStatus:not(:empty){margin-top:8px}
+#mf[aria-busy=true]{cursor:wait}
+#guide{width:min(94%,615px)}
+footer>span:first-child{display:flex;align-items:baseline;line-height:1.6}
+footer .dot{flex-shrink:0}
+footer>span:first-child>span:last-child{font-family:inherit;white-space:normal}
+@media(max-width:1120px) and (min-width:961px){
+  header nav button{padding:10px 10px;font-size:13px;gap:4px}
+  header .row button{padding:7px 9px}
+  header nav{left:50%}
+}
+@media(max-width:960px){
+  header{height:auto;flex-wrap:wrap;row-gap:10px;padding:10px 0 13px;border-bottom:none}
+  header nav{position:static;transform:none;order:3;width:100%}
+  header nav button{flex:1;padding:10px 4px;gap:5px;font-size:14px}
+  main{padding-top:6px}
+}
+@media(max-width:760px){
+  header{padding-bottom:7px}
+  header nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+  header nav button{flex-direction:column;padding:7px 0 5px;font-size:12px}
+  .export{gap:7px}
+  .export button{font-size:14px;gap:5px}
+  .datesForm input{flex:1.2}
+  #photoInfo,#dateInfo,#rangeInfo{font-size:12px}
+  #csvSource button{font-size:13px}
+}
+@media(max-width:375px){
+  header nav button{font-size:11px}
+  .photoRow{gap:9px;grid-template-columns:92px 1fr}
+  #dropPhoto{width:92px;height:70px}
+  #chooseCSV,#pasteCSV,#choosePhoto{padding:9px;font-size:12px}
+  #rowCount{font-size:11px}
+  .columnRow{gap:6px!important}
+  .export button{font-size:13px}
+  #mf svg{display:none}
+}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" fill="none" stroke="#ad4e2a" stroke-width="2.5" stroke-linecap="round"><ellipse cx="16" cy="5" rx="9" ry="3"/><path d="M7 10q9 6 18 0M4 15q12 7 24 0M3 20q13 8 26 0M5 26q11 7 22 0M9 32q7 4 14 0"/></svg>DataClay</div>
+  
+  <nav id="modes" aria-label="Data source">
+    <button data-mode="audio" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 10v4m4-9v14m4-11v8m4-13v18m4-14v10m4-7v4"/></svg><span data-en="Audio">录音</span></button>
+    <button data-mode="photo"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 5 6"/></svg><span data-en="Photo">照片</span></button>
+    <button data-mode="text"><svg viewBox="0 0 24 24"><path d="m2 19 6-15 6 15m-10-5h8m5-3c5-2 5 2 5 5v3m0-5c-8-1-7 7 0 4"/></svg><span data-en="Text">文字</span></button>
+    <button data-mode="date"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 4 3 4-3"/></svg><span data-en="Date">纪念日</span></button>
+    <button data-mode="draw"><svg viewBox="0 0 24 24"><path d="m3 20 1-5L16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1Zm11-15 5 5M13 21h8"/></svg><span data-en="Draw">手绘</span></button>
+    <button data-mode="git"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.6"/><circle cx="6" cy="19" r="2.6"/><circle cx="18" cy="6" r="2.6"/><path d="M6 8v8m12-7c0 7-7 4-10 8"/></svg>Git</button>
+    <button data-mode="csv"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11M15 9v11"/></svg>CSV</button>
+  </nav>
+  <div class="row"><button id="guideButton" data-en="Guide">使用说明</button><button id="lang">English</button></div>
+</header>
+<main>
+  <div class="preview">
+  <div class="stage">
+    <canvas id="scene" tabindex="0" aria-label="3D preview"></canvas>
+    <div class="tag"><b id="fig">FIG. 01</b><span id="formName"></span></div>
+    <button class="reset" id="spin" aria-pressed="false"></button><button class="reset" id="reset" aria-label="Reset view" title="Reset view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .9 6.3"/></svg></button>
+    <div class="dim" id="dim"></div>
+    <div class="orbit"><svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M9 15l3 3-3 3M12 18C-2 18-2 8 12 8c11 0 14 7 4 9M12 3v10"/></svg><span data-en="Drag to rotate">拖动旋转</span></div>
+  </div>
+  <div class="timeline">
+    <div class="line"><span id="total"></span><span id="readout" aria-live="polite"></span></div>
+    <div id="bars" tabindex="0" aria-label="52 weeks"></div><div id="dates"></div>
+  </div>
+</div>
+
+  <div class="panel">
+    <div class="line"><div id="modeIndex" class="eyebrow"></div><button id="restore" class="minor"><svg class="icon" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .9 6.3"/></svg><span data-en="Reset shape">重置造型</span></button></div>
+    <h1 id="title"></h1>
+    <p id="intro"></p>
+    <section id="gitBlock" class="block" hidden>
+      <div class="row"><select id="source"><option value="0" data-en="Demo · Release sprint">示例 · 发布冲刺</option><option value="1" data-en="Demo · Steady pace">示例 · 稳定更新</option><option value="2" data-en="Demo · Side project">示例 · 间歇开发</option></select>
+    <button id="open"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6"/></svg><span data-en="Import Git log">导入 Git 日志</span></button></div>
+  
+    </section>
+    <section id="audioBlock" class="block">
+      <input type="file" id="soundFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" hidden>
+      <div class="row" id="soundActions">
+        <button id="mic"><svg class="icon" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-3 0h6"/></svg><span></span></button>
+        <button id="dropAudio"><svg class="icon" viewBox="0 0 24 24"><path d="M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6"/></svg><span data-en="Load audio · 32 MB">导入音频 · 32 MB</span></button>
+        <span id="micTime" hidden>0.0 / 60 s</span>
+        <button id="discard" class="minor" data-en="Cancel" hidden>取消</button>
+      </div>
+      <div id="recorder" class="line" hidden><span id="micStatus" role="status"></span><div id="meter" aria-hidden="true"><i></i></div></div>
+      <div id="player" class="row">
+        <button id="play" class="smallIcon"></button><span id="track"></span>
+        <span id="clock"></span><button id="wav" class="minor" data-en="Save WAV" hidden>保存 WAV</button><button id="sampleAudio" class="minor" data-en="Load demo">载入示例</button>
+      </div>
+      <div role="status" class="warn" id="audioNotice"></div>
+    </section>
+    <section id="photoBlock" class="block" hidden>
+      <input id="imageFile" type="file" accept=".jpg,.jpeg,.png,.webp,.avif,.bmp,image/jpeg,image/png,image/webp,image/avif,image/bmp" hidden>
+      <div class="photoRow">
+        <button id="dropPhoto" aria-label="Choose photo"><canvas id="thumb" width="224" height="152"></canvas></button>
+        <div class="photoCtl">
+          <div class="line"><button id="choosePhoto" data-en="Choose photo">选择照片</button><button id="resetPhoto" class="minor" data-en="Use demo">恢复示例</button></div>
+          <div id="photoInfo"></div><div id="photoStops"></div>
+        </div>
+      </div>
+      <div class="line newActions"><button class="minor" id="invertPhoto" aria-pressed="false" data-en="Invert brightness">反转明暗</button><button class="minor" id="photoTint" data-en="Use image colors">使用原图配色</button></div>
+      <div class="warn" id="photoError" role="status"></div>
+    </section>
+    <section id="dateBlock" class="block" hidden>
+      <div class="row datesForm">
+        <select id="occasion" aria-label="Occasion"><option value="birthday" data-en="Birthday">生日</option><option value="anniversary" data-en="Anniversary">纪念日</option></select>
+        <input type="date" id="occasionDay" aria-label="Date" min="0001-01-01" max="9999-12-31" value="2000-05-20">
+      </div>
+      <div class="line newActions"><span id="dateInfo"></span><button id="dateTint" class="minor" data-en="Use date colors">使用日期配色</button></div>
+      <div class="warn" id="dateError" role="status"></div>
+    </section>
+    <section id="csvBlock" class="block" hidden>
+      <input type="file" accept=".csv,.txt,.tsv,text/csv,text/tab-separated-values" id="csvFile" hidden>
+      <div class="row" id="csvSource"><button id="chooseCSV" data-en="Import CSV">导入 CSV</button><button id="pasteCSV" data-en="Paste data">粘贴数据</button><button class="minor" id="sampleCSV" data-en="Use demo">恢复示例</button></div>
+      <div class="row columnRow"><label for="column" data-en="Column">数据列</label><select id="column"></select><span id="rowCount"></span></div>
+      <div class="line newActions"><span id="rangeInfo"></span><button id="getCSV" class="minor" data-en="Sample CSV ↓">下载示例 CSV</button></div>
+      <div class="warn" id="csvError" role="status"></div>
+    </section>
+    <section id="textBlock" class="block" hidden>
+      <div class="textWrap"><textarea rows="2" spellcheck="false" id="words" aria-label="Text" dir="auto"></textarea><div id="len"></div></div>
+      <div class="line"><span class="warn" role="status" id="textNotice"></span><button id="swapText" class="minor" data-en="Try another phrase">换一句示例</button></div>
+    </section>
+    <section id="drawBlock" class="block" hidden>
+      <div class="drawing">
+        <canvas id="pad" aria-label="Draw the profile" tabindex="0"></canvas>
+        <span data-en="Rim">瓶口</span><span data-en="Base">瓶底</span>
+      </div>
+      <div class="line tools"><button class="minor" id="undo" data-en="Undo">撤销</button><button class="minor" id="smooth" data-en="Smooth">平滑</button><button class="minor" id="clear" data-en="Straighten">拉直</button><button class="minor" id="sampleDraw" data-en="Next example">换个示例</button></div>
+    </section>
+    <section id="shapeBlock">
+      <span class="label" id="formLabel"></span>
+      <div id="shapes" class="row">
+      <button aria-pressed="true"><svg viewBox="0 0 30 36"><path d="M7 2h16C16 11 30 15 27 24Q26 30 21 34H9Q4 30 3 24C0 15 14 11 7 2Z"/></svg><span data-en="Bud">花苞</span></button>
+      <button aria-pressed="false"><svg viewBox="0 0 30 36"><path d="M2 2h26l-4 32H6Z"/></svg><span data-en="Flute">直筒</span></button>
+      <button aria-pressed="false"><svg viewBox="0 0 30 36"><path d="M1 3Q8-1 15 3Q22 7 29 3Q15 20 25 34H5Q15 20 1 3"/></svg><span data-en="Bloom">花冠</span></button>
+    </div>
+  </section>
+  <section>
+    <div id="finishHome"><div id="finishTools">
+  <div class="line swatchHeading">
+    <span class="label" id="finishName"></span>
+    <div id="colors" class="swatches"></div>
+    <button id="openPalette" aria-expanded="false" aria-controls="swatchPanel"><span data-en="Palette">调色</span><svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
+  <div id="swatchPanel" hidden>
+    <div class="line"><span data-en="Solid">纯色</span><div class="swatches" id="solids"></div></div>
+    <div class="line"><span data-en="Gradient">渐变</span><div class="swatches" id="gradients"></div></div>
+    <div class="row customLine">
+      <select id="customStyle" aria-label="Custom finish">
+        <option value="flat" data-en="Solid">自选纯色</option>
+        <option value="blend" data-en="Blend" selected>自选渐变</option>
+      </select>
+      <label><input type="color" id="lower" value="#2846a4"><span id="lowerName"></span></label>
+      <label id="upperField"><input type="color" id="upper" value="#efaaaa"><span data-en="Rim">瓶口</span></label>
+      <button id="flip" class="minor" data-en="Reverse">反转</button>
+    </div>
+  </div>
+</div></div>
+
+    <div class="control" id="ampLine"><label for="amp" data-en="Intensity">起伏强度</label><input id="amp" type="range" min="0" max="145" value="100"><output id="aLabel" for="amp"></output></div>
+    <div class="control"><label for="twist" data-en="Twist">扭转角度</label><input id="twist" type="range" min="0" max="110" value="72"><output for="twist" id="tLabel"></output></div>
+    <div class="control"><label for="height" data-en="Height">高度</label><input id="height" type="range" min="80" max="160" value="116"><output for="height" id="hLabel"></output></div>
+  </section>
+  <div class="row export">
+  <button id="mf" class="primary"><svg class="icon" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M7 5l9 5"/></svg><span data-en="Color 3MF">彩色 3MF</span></button>
+  <button id="stl"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>STL</button>
+  <button id="png"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 5 6"/></svg>PNG</button>
+</div>
+<div role="status" id="exportStatus"></div>
+
+
+  </div>
+</main>
+<footer><span><span class="dot"></span><span data-en="Processed locally · 3MF stores vertex colors. Color display depends on the reader. STL contains geometry only.">本地处理 · 3MF 保留顶点色，显示效果取决于读取软件。STL 仅保存几何。</span></span><span>DATACLAY &nbsp;/&nbsp; 0.4</span></footer>
+<dialog id="tableDialog">
+  <div class="line"><h2 data-en="Paste data">粘贴数据</h2><button id="closeTable" aria-label="Close">×</button></div>
+  <p data-en="Paste a CSV or copy cells from a spreadsheet. Use at least two numbers in one column. A header is optional.">粘贴 CSV，或直接复制表格中的单元格。可含表头，至少一列要有两个有效数字。</p>
+  <textarea id="csvText" aria-label="CSV" spellcheck="false" placeholder="Day,Steps&#10;1,6200&#10;2,8300&#10;3,4000"></textarea>
+  <div id="pasteError" class="warn" role="status"></div>
+  <button class="primary" id="useTable" data-en="Use data">生成模型</button>
+</dialog>
+<dialog id="importer">
+  <div class="line"><h2 data-en="Import Git dates">导入提交日期</h2><button id="close" aria-label="Close">×</button></div>
+  <p data-en="Run this in your repository. Paste the dates below, one per line, or load a text file. Only dates are needed.">在仓库目录运行下方命令。把输出的日期粘贴到下方，每行一个，或选择日期文本文件。无需提交内容。</p>
+  <code>git log --no-merges --format=%cs</code>
+  <p data-en="Uses 52 seven-day periods ending on the latest date in the list. Duplicate dates count as separate commits. Everything stays in your browser.">以列表中最新日期为终点，向前取 52 个七天周期。同一天的多次提交会分别计数。所有数据都在浏览器中处理。</p>
+  <textarea spellcheck="false" id="log" aria-label="Commit dates" placeholder="2026-06-12&#10;2026-06-12&#10;2026-05-30"></textarea>
+  <div id="status" role="status"></div>
+  <div class="line"><input id="file" type="file" accept=".txt,.log,.csv,text/plain" hidden><button id="choose" data-en="Open file">选择文件</button><button class="primary" id="apply" data-en="Shape my vessel">生成我的花瓶</button></div>
+</dialog>
+
+<dialog id="guide">
+  <div class="line"><h2 data-en="How it works">使用说明</h2><button id="guideClose" aria-label="Close">×</button></div>
+  <p data-en="Read the chart from left to right and the vessel from base to rim. Explore the chart to highlight a section. Drag the model or use the arrow keys to rotate it.">图表从左到右，对应瓶底到瓶口。划过图表即可定位到瓶身。拖动模型或使用方向键旋转。</p>
+  <p data-en="Audio · Load a file or record up to 60 seconds with permission. Stop to keep the take. Switching modes or hiding this page cancels an unfinished take. Save a WAV to keep your recording.">录音 · 可导入音频，或授权麦克风后录制最多 60 秒。停止即可回放或保存 WAV。录音中切换模式或隐藏页面会取消本次采集。</p>
+  <p data-en="Photo · Load a JPEG, PNG or WebP. Brightness controls width and colors are sampled from bottom to top. Invert brightness to raise dark areas.">照片 · 选择 JPG、PNG 或 WebP 图片。亮度决定宽度，从下往上提取渐变色。反转明暗可让暗部向外凸起。</p>
+  <p data-en="Text · Up to 240 Unicode code points. Their values and order modulate waves along the body. The letters are not engraved.">文字 · 最多 240 个 Unicode 码点。字符编码和顺序决定波形，文字本身不会刻在模型上。</p>
+  <p data-en="Date · Choose a birthday or an anniversary. The occasion, year, month and day determine a repeatable curve and palette. The date is omitted from exports.">纪念日 · 选择生日或纪念日。类型和年月日共同决定轮廓和配色，日期原文不会写入导出文件。</p>
+  <p data-en="Draw · Trace either side of the profile. Drag up and down to cover multiple levels. Use ↑ ↓ to choose a height and ← → to adjust it. The center line is the axis of rotation.">手绘 · 沿中线任意一侧上下描画，控制不同高度的半径。也可用 ↑ ↓ 键选择高度，用 ← → 键调整宽度。中间虚线是旋转轴。</p>
+  <p data-en="Git · Paste local commit dates or try a demo. The latest date ends a 52-week window. Weekly counts are log-scaled and smoothed.">Git · 粘贴本地提交日期或试用示例。以最新日期结束的 52 周为窗口，按周统计，取对数并平滑后塑形。</p>
+  <p data-en="CSV · Import or paste a numeric series, choose the desired column and check the range. Rows run from base to rim. Data is resampled into 52 bands.">CSV · 导入文件或粘贴数据，切换所需数值列。按行从瓶底到瓶口排列，重采样成 52 段。</p>
+  <p data-en="Color · Open Palette to try solids and gradients or pick your own colors. Reverse swaps the base and rim. 3MF stores colors and PNG saves the preview.">配色 · 点「调色」选择纯色、渐变或自定义颜色。「反转」会交换瓶底和瓶口的配色，3MF 保存模型配色，PNG 保存预览效果。</p>
+  <p data-en="Color 3MF · Stores model-space colors on triangle corners and includes a thumbnail. Readers need 3MF Materials support for color. Filament mapping and slicing are separate steps.">彩色 3MF · 文件内含顶点颜色与缩略图。读取器需支持 3MF 材料扩展才能显示渐变；耗材分配和切片需另行设置。</p>
+  <p data-en="Each tab keeps its own settings until you close or refresh the page. The PNG includes a chart. The STL contains geometry in millimeters. These prototypes have not been physically printed.">各模式的设置独立保留到刷新或关闭页面。PNG 包含图表，STL 只保留以毫米为单位的几何形状。模型未经实物打印验证。</p>
+</dialog>
+
+<script id="geometry">
+// The wall is a relief over a surface of revolution. Z points up, in mm.
+function makeMesh(signal, style = 0, twist = 60, height = 115, mode = "git", gain = 1) {
+  const tau = Math.PI * 2;
+  const segments = 168; // Whole periods for all three flute counts.
+  const flutes = [14, 21, 12][style];
+  const angle = twist * Math.PI / 180;
+  const floor = 2.4, wall = 2.2;
+  const values = Array.from(signal, n => mode === "git" ? Math.log1p(n) : n/100);
+  const peak = mode === "git" ? (Math.max(...values) || 1) : 1;
+  const xyz = [], triangles = [];
+
+  // Smooth the 52 values without wrapping rim to base.
+  function activity(t) {
+    const x = t * values.length - 0.5;
+    let sum = 0, weights = 0;
+    for (let j = 0; j < values.length; j++) {
+      const w = Math.exp(-0.5 * ((x - j) / (mode === "git" ? 1.45 : mode === "draw" ? 1.0 : 1.2)) ** 2);
+      sum += values[j] * w;
+      weights += w;
+    }
+    return sum / (weights * peak);
+  }
+
+  // Radius at a flute valley, plus peak-to-valley relief, both relative to height.
+  function section(t) {
+    const a = activity(t);
+    let radius, depth;
+    if (style === 0) {
+      radius = 0.269 - 0.041 * t + 0.082 * Math.cos(tau * (t - 0.385))
+             + 0.024 * Math.exp(-(((1 - t) / 0.089) ** 2));
+      depth = 0.018 + 0.015 * Math.sin(Math.PI * t);
+    } else if (style === 1) {
+      radius = 0.224 + 0.079 * t + 0.015 * Math.sin(Math.PI * t);
+      depth = 0.022;
+    } else {
+      radius = 0.259 + 0.04 * t - 0.085 * Math.sin(Math.PI * t);
+      depth = 0.029 + 0.025 * t ** 3;
+    }
+    // In freehand mode the drawn line replaces the outer profile.
+    if (mode === 'draw') return [height * (.14 + .27 * a), height * [.022,.014,.032][style]];
+    const strength = mode === 'git' ? .053 : .115;
+    return [height * (radius + strength * gain * (a - 0.45)), height * depth];
+  }
+
+  // Sample in rotating coordinates so the mesh edges follow each rib.
+  const relief = Array.from({length: segments}, (_, i) => {
+    const c = Math.cos(tau * flutes * i / segments);
+    const u = 0.5 + 0.5 * c;
+    if (style === 1) return 1 - (1 - u) ** 2;
+    if (style === 2) return u;
+    return u * (0.69 + 0.31 * u) + 0.09 * (1 - c * c) * Math.sin(tau * flutes * i / segments);
+  });
+
+  // Trace the solid in one continuous sweep from the underside, over the rim,
+  // down the inner wall, then across the floor. Each shared edge is indexed.
+  let prev = -1;
+  function ring(z, outside, offset = 0) {
+    const t = z / height;
+    const [valley, depth] = section(t);
+    const start = xyz.length / 3;
+    for (let i = 0; i < segments; i++) {
+      const phi = tau * i / segments + t * angle;
+      const r = valley + (outside ? depth * relief[i] : -wall) + offset;
+      xyz.push(r * Math.cos(phi), r * Math.sin(phi), z);
+      if (prev < 0) continue;
+      const j = (i + 1) % segments;
+      triangles.push(prev + i, prev + j, start + i, prev + j, start + j, start + i);
+    }
+    prev = start;
+  }
+
+  function disk(z, top) {
+    const center = xyz.length / 3;
+    xyz.push(0, 0, z);
+    for (let i = 0; i < segments; i++) {
+      const a = prev + i, b = prev + (i + 1) % segments;
+      if (top) triangles.push(center, a, b);
+      else triangles.push(center, b, a);
+    }
+  }
+
+  // Short bevels on the foot, lip and inside corner, with planar landings.
+  ring(0, true, -0.74);
+  disk(0, false);
+  ring(0, true, -0.40);
+  ring(0.14, true, -0.14);
+  for (let i = 0; i <= 104; i++) ring(0.4 + (height - 0.72) * i / 104, true);
+  ring(height - 0.09, true, -0.09);
+  ring(height, true, -0.32);
+  ring(height, true, -0.55);
+  ring(height, false, 0.55);
+  ring(height, false, 0.32);
+  ring(height - 0.09, false, 0.09);
+  for (let i = 0; i <= 84; i++) {
+    ring(height - 0.32 - (height - floor - 0.82) * i / 84, false);
+  }
+  ring(floor + 0.15, false, -0.15);
+  ring(floor, false, -0.5);
+  ring(floor, false, -0.8);
+  disk(floor, true);
+  return {positions: new Float32Array(xyz), indices: new Uint32Array(triangles)};
+}
+
+// Binary STL stores independent triangles and their unit normals, little-endian.
+function binarySTL(mesh) {
+  const {positions: p, indices: idx} = mesh;
+  const buffer = new ArrayBuffer(84 + 50 * idx.length / 3);
+  const data = new DataView(buffer);
+  data.setUint32(80, idx.length / 3, true);
+  let at = 84;
+  function put(x, y, z) {
+    data.setFloat32(at, x, true);
+    data.setFloat32(at + 4, y, true);
+    data.setFloat32(at + 8, z, true);
+    at += 12;
+  }
+  for (let k = 0; k < idx.length; k += 3) {
+    const a = 3 * idx[k], b = 3 * idx[k + 1], c = 3 * idx[k + 2];
+    const ux = p[b] - p[a], uy = p[b+1] - p[a+1], uz = p[b+2] - p[a+2];
+    const vx = p[c] - p[a], vy = p[c+1] - p[a+1], vz = p[c+2] - p[a+2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    const size = Math.hypot(x, y, z);
+    put(x / size, y / size, z / size);
+    put(p[a], p[a+1], p[a+2]);
+    put(p[b], p[b+1], p[b+2]);
+    put(p[c], p[c+1], p[c+2]);
+    at += 2;
+  }
+  return buffer;
+}
+
+</script>
+<script id="signals">
+// The first characters sit at the foot of the vessel, the last at its rim.
+function textProfile(str) {
+  const text = str.normalize('NFC');
+  if (!text.trim()) throw new Error('empty');
+  const codes = Array.from(text, ch => ch.codePointAt(0));
+  const count = codes.length, bands = 52, tau = Math.PI * 2;
+
+  // Each character turns three waves. Different turn lengths and position
+  // weights let the same letters in a different order make a different form.
+  let body = 0, shoulder = 0, detail = 0;
+  const accents = codes.map((code, i) => {
+    body = (body + code * (97 + 53 * i)) % 251;
+    shoulder = (shoulder + code * (133 + 43 * i * i)) % 307;
+    detail = (detail + code * (193 + 103 * i * i * i)) % 433;
+    return Math.cos(tau * code * 0.38196601125);
+  });
+
+  const wave = Array.from({length: bands}, (_, band) => {
+    const t = (band + 0.5) / bands;
+    // Nearby letters leave a soft local impression, even in very long text.
+    const width = Math.max(0.058, 0.55 / count);
+    let ink = 0, total = 0;
+    for (let i = 0; i < count; i++) {
+      const d = (t - (i + 0.5) / count) / width;
+      const weight = Math.exp(-0.5 * d * d);
+      ink += weight * accents[i];
+      total += weight;
+    }
+    return Math.cos(tau * ((1.2 + 0.85 * detail / 433) * t + body / 251))
+         + 0.62 * Math.cos(tau * (2.85 * t + shoulder / 307))
+         + 0.24 * Math.sin(tau * (4.2 * t + detail / 433))
+         + 0.55 * ink / total;
+  });
+  const low = Math.min(...wave), span = Math.max(...wave) - low;
+  const values = wave.map(x => 100 * ((x - low) / span));
+
+  // Preserve emoji sequences in hover labels without changing the geometry
+  // or the code point count on browsers with different Unicode support.
+  const groups = typeof Intl !== 'undefined' && Intl.Segmenter
+    ? Array.from(new Intl.Segmenter('en', {granularity: 'grapheme'}).segment(text), s => s.segment)
+    : Array.from(text);
+  const index = groups.flatMap((s, i) => Array(Array.from(s).length).fill(i));
+  const labels = values.map((_, i) => {
+    const first = count < bands ? Math.floor((i + 0.5) * count / bands) : Math.floor(i * count / bands);
+    const last = count < bands ? first : Math.floor((i + 1) * count / bands) - 1;
+    return groups.slice(index[first], index[last] + 1).join('');
+  });
+  return {values, labels, count};
+}
+
+// PCM channels stay separate: an antiphase stereo signal still has energy.
+function audioProfile(channels, sampleRate) {
+  const n = channels?.[0]?.length;
+  if (!channels?.length || !Number.isFinite(sampleRate) || sampleRate <= 0 ||
+      channels.some(c => c.length !== n)) throw Error('audio');
+  const duration = n / sampleRate;
+  let peak = 0, peakAt = 0;
+  // Only the exact, uncompressed sample peak needs a pass over every channel.
+  for (const c of channels) {
+    for (let i = 0; i < n; i++) {
+      const amp = Math.abs(c[i]);
+      if (amp > peak) { peak = amp; peakAt = i; }
+    }
+  }
+  if (!peak) throw Error('silent');
+  if (!Number.isFinite(peak)) throw Error('audio');
+
+  const bins = 52;
+  const blocks = Math.min(32, Math.max(4, Math.round(duration / bins / 0.016)));
+  const count = bins * blocks;
+  const budget = Math.max(1, Math.floor(1040000 / count / channels.length));
+  const rms = [];
+  for (let bin = 0; bin < bins; bin++) {
+    let sum = 0, largest = 0, second = 0;
+    for (let j = 0; j < blocks; j++) {
+      const k = bin * blocks + j;
+      const start = Math.floor(n * k / count);
+      const span = Math.max(1, Math.floor(n * (k + 1) / count) - start);
+      const samples = Math.min(span, budget);
+      let power = 0;
+      for (const c of channels) {
+        if (samples === span) {
+          for (let i = start; i < start + span; i++) power += c[i] * c[i];
+        } else {
+          // Stratified jitter avoids syncing a fixed sampling stride to a waveform.
+          const stride = span / samples;
+          for (let i = 0; i < samples; i++) {
+            const offset = ((i + k) * 0.61803398875) % 1;
+            const v = c[start + Math.floor((i + offset) * stride)];
+            power += v * v;
+          }
+        }
+      }
+      power /= samples * channels.length;
+      sum += power;
+      if (power >= largest) { second = largest; largest = power; }
+      else if (power > second) second = power;
+    }
+    // Reduce an isolated click without dropping a genuinely short transient.
+    const limited = Math.min(largest, second * 4 + largest * 0.01);
+    rms.push(Math.sqrt((sum - largest + limited) / blocks));
+  }
+  // A sparse impulse can fall between strata of a very long recording.
+  if (!rms.some(v => v > 0)) rms[Math.floor(peakAt * bins / n)] = peak;
+  const active = rms.filter(v => v > 0).sort((a, b) => a - b);
+  const ref = active[Math.ceil(0.96 * active.length) - 1];
+  const gate = 0.025 * ref;
+  const values = rms.map(v => {
+    const level = Math.max(0, Math.min(1, (v - gate) / (ref - gate)));
+    return 100 * Math.log1p(4 * level) / Math.log(5);
+  });
+  return {values, duration, peak};
+}
+
+// Five wind and surf swells from deterministic filtered noise, with quiet ends.
+function demoAudio() {
+  const sampleRate = 24000;
+  const pcm = new Float32Array(sampleRate * 8.32);
+  const swells = [[2, 10, 0.35], [8, 21, 0.94], [18, 28, 0.25],
+                  [25, 39, 0.57], [35, 50, 0.76]];
+  let seed = 3841, bass = 0, surf = 0, spray = 0, peak = 0;
+  for (let i = 0; i < pcm.length; i++) {
+    const t = 52 * i / pcm.length;
+    let level = 0;
+    for (const [a, b, amount] of swells) {
+      if (t < a || t >= b) continue;
+      const x = (t - a) / (b - a);
+      level += amount * Math.sin(Math.PI * x) ** 2 * (1.3 - 0.6 * x);
+    }
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const white = seed / 2147483648 - 1;
+    bass += 0.036 * (white - bass);
+    surf += 0.09 * (bass - surf);
+    spray += 0.37 * (white - spray);
+    pcm[i] = level * (2 * surf + (0.16 + 0.37 * level) * spray);
+    peak = Math.max(peak, Math.abs(pcm[i]));
+  }
+  for (let i = 0; i < pcm.length; i++) pcm[i] *= 0.82 / peak;
+  return {channels: [pcm], sampleRate};
+}
+
+// Validate a Gregorian calendar date without parsing it as a local timestamp.
+function dateProfile(date, occasion) {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Error('date');
+  const [year, month, day] = date.split('-').map(Number);
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (!year || !days[month - 1] || !day || day > days[month - 1]) throw Error('date');
+  if (occasion !== 'birthday' && occasion !== 'anniversary') throw Error('occasion');
+  const anniversary = occasion === 'anniversary';
+
+  // The day, month and year shift the crests, their spacing and the waist.
+  // Opposite phases make two complementary silhouettes for the same date.
+  const tau = 2 * Math.PI;
+  const phase = (47 * year + 31 * month + 39 * day) % 101 / 101;
+  const cycles = 2.38 + (13 * year + 11 * month + 7 * day) % 23 / 23;
+  const waist = (53 * year + 73 * month + 43 * day) % 127 / 127;
+  const bend = (31 * year + 13 * month + 23 * day) % 89 / 89;
+  const wave = Array.from({length: 52}, (_, i) => {
+    const t = i / 51;
+    const arc = tau * (t + waist);
+    const shift = 0.12 * Math.sin(tau * (t + bend)) + 0.035 * Math.sin(2 * arc);
+    const angle = tau * (cycles * (t - 0.5) + phase + shift);
+    const rise = (0.8 + 0.24 * Math.cos(arc)) * Math.cos(angle) + 0.34 * Math.sin(arc);
+    return anniversary ? -rise : rise;
+  });
+  const low = Math.min(...wave), span = Math.max(...wave) - low;
+  const values = wave.map(v => 100 * ((v - low) / span));
+
+  // Twelve glaze families, from the foot up to the lip.
+  const glazes = [
+    ['#253456', '#396B94', '#81C1C5', '#F6E5C7'],
+    ['#782F48', '#C56571', '#EEA37F', '#FFDAA7'],
+    ['#164B4D', '#36847B', '#A7CCAD', '#F4E2AF'],
+    ['#532B59', '#88598F', '#DB90AB', '#FFD8BE'],
+    ['#653622', '#BD642D', '#E9AC52', '#FFF1CB'],
+    ['#303C33', '#597552', '#B7BE78', '#F4DBAC'],
+    ['#873D2E', '#CD694D', '#E9A278', '#F9DFC2'],
+    ['#293963', '#5262A9', '#98A9DA', '#EBDFDF'],
+    ['#51263A', '#A43D61', '#DC819A', '#FADCCB'],
+    ['#0D495D', '#21889A', '#72C9BC', '#D7EBC6'],
+    ['#443471', '#8163AF', '#C0A2D0', '#FCE0DF'],
+    ['#39274D', '#914068', '#DD705E', '#FFD082']
+  ];
+  const family = (5 * year + 7 * month + day + (anniversary ? 6 : 0)) % glazes.length;
+  return {values, stops: glazes[family]};
+}
+
+// Canvas pixels arrive top first. The first profile sample is at the foot.
+function photoProfile(rgba, width, height) {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2 ||
+      rgba?.length !== 4 * width * height) throw Error('photo');
+  const light = [], color = [];
+  for (let y = height - 1; y >= 0; y--) {
+    let alpha = 0, luma = 0, weight = 0, red = 0, green = 0, blue = 0;
+    for (let j = 4 * width * y, end = j + 4 * width; j < end; j += 4) {
+      const a = rgba[j + 3];
+      if (!a) continue;
+      const r = rgba[j], g = rgba[j + 1], b = rgba[j + 2];
+      alpha += a;
+      luma += a * (0.2126 * r + 0.7152 * g + 0.0722 * b);
+      // Favor colorful pixels slightly in the glaze, never in the silhouette.
+      const w = a * (1 + (Math.max(r, g, b) - Math.min(r, g, b)) / 170);
+      weight += w;
+      red += w * r;
+      green += w * g;
+      blue += w * b;
+    }
+    light.push([alpha, luma]);
+    color.push([weight, red, green, blue]);
+  }
+
+  // A triangular filter averages large images and interpolates small ones.
+  // Transparent gaps inherit neighboring colors instead of producing black bands.
+  function sample(rows, count) {
+    const out = [];
+    const stride = (height - 1) / (count - 1);
+    const radius = Math.max(1, stride);
+    for (let i = 0; i < count; i++) {
+      const center = i * stride;
+      const sums = Array(rows[0].length).fill(0);
+      for (let y = Math.max(0, Math.ceil(center - radius)); y < height && y < center + radius; y++) {
+        const w = 1 - Math.abs(y - center) / radius;
+        if (w < 1e-12) continue;
+        for (let k = 0; k < sums.length; k++) sums[k] += w * rows[y][k];
+      }
+      if (sums[0] <= 0) continue;
+      const next = sums.slice(1).map(n => n / sums[0]);
+      const prev = out.at(-1) || next, start = out.length - 1;
+      for (let j = start + 1; j < i; j++) {
+        out.push(prev.map((v, k) => v + (next[k] - v) * (j - start) / (i - start)));
+      }
+      out.push(next);
+    }
+    if (!out.length) throw Error('transparent');
+    while (out.length < count) out.push(out.at(-1));
+    return out;
+  }
+
+  // Limit contrast expansion on flat images so noise stays quiet.
+  const levels = sample(light, 52).flat();
+  const sorted = levels.slice().sort((a, b) => a - b);
+  const low = sorted[2], span = sorted[49] - low;
+  const mix = 0.68 * Math.min(1, span / 80);
+  const values = levels.map(v => {
+    const scaled = Math.max(0, Math.min(1, (v - low) / Math.max(1, span)));
+    return 100 * Math.min(1, (1 - mix) * (v / 255) + mix * scaled);
+  });
+  const stops = sample(color, 7).map(rgb => '#' + rgb.map(v =>
+    Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase());
+  return {values, stops};
+}
+
+// Local CSV reader. Keep original column indices so duplicate names work.
+function parseCSV(text) {
+  const bins = 52, maxBytes = 5 * 1024 * 1024;
+  const maxRows = 200000, maxCols = 256, maxCells = 1000000;
+  if (typeof text !== 'string') throw Error('invalid');
+  if (text.length > maxBytes || (text.length > maxBytes / 3 &&
+      new TextEncoder().encode(text).length > maxBytes)) throw Error('large');
+  if (text.includes('\0')) throw Error('invalid');
+  text = text.replace(/^\uFEFF/, '');
+
+  // Count separators outside quoted cells, including multiline fields.
+  function delimiter() {
+    const choices = [',', ';', '\t'];
+    const hits = [0, 0, 0], totals = [0, 0, 0];
+    let quote = false, mask = 0, records = 0;
+    for (let i = 0; i <= text.length && records < 12; i++) {
+      const ch = text[i];
+      if (ch === '"') quote = !quote; // A doubled quote toggles twice.
+      if (quote) continue;
+      if (ch === '\r' || ch === '\n' || i === text.length) {
+        if (mask) records++;
+        mask = 0;
+      } else {
+        const k = choices.indexOf(ch);
+        if (k === -1) continue;
+        if (!(mask & (1 << k))) hits[k]++;
+        mask |= 1 << k;
+        totals[k]++;
+      }
+    }
+    let best = 0;
+    for (let k = 1; k < choices.length; k++) {
+      if (hits[k] > hits[best] || (hits[k] === hits[best] && totals[k] > totals[best])) best = k;
+    }
+    return choices[best];
+  }
+
+  const sep = delimiter();
+  let at = 0;
+  function skipSpace() {
+    while (text[at] === ' ' || (sep !== '\t' && text[at] === '\t')) at++;
+  }
+  function readCell() {
+    skipSpace();
+    if (text[at] === '"') {
+      const begin = ++at;
+      let end;
+      for (;;) {
+        end = text.indexOf('"', at);
+        if (end < 0) throw Error('invalid');
+        at = end + 1;
+        if (text[at] !== '"') break;
+        at++;
+      }
+      skipSpace();
+      if (at < text.length && text[at] !== sep && text[at] !== '\r' && text[at] !== '\n')
+        throw Error('invalid');
+      return text.slice(begin, end).replace(/""/g, '"').trim();
+    }
+    const begin = at;
+    while (at < text.length && text[at] !== sep && text[at] !== '\r' && text[at] !== '\n') {
+      if (text[at] === '"') throw Error('invalid');
+      at++;
+    }
+    return text.slice(begin, at).trim();
+  }
+
+  // Match full decimal literals only. parseFloat would turn a date into a year.
+  const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+  const date = /^\d{1,4}[-/年]\d{1,2}[-/月]\d{1,4}日?(?:[T ].*)?$/;
+  const missing = /^(?:-|NA|N\/A|NaN|null)$/i;
+  const data = [];
+  let names = null, rows = 0;
+  while (at < text.length) {
+    const row = [];
+    for (;;) {
+      if (row.length >= maxCols) throw Error('large');
+      row.push(readCell());
+      if (text[at] !== sep) break;
+      at++;
+    }
+    if (text[at] === '\r') at++;
+    if (text[at] === '\n') at++;
+    if (!row.some(Boolean)) continue;
+    if (names === null) {
+      // A numeric first record, even with dates or gaps, belongs to the data.
+      const header = row.some(v => v && !decimal.test(v) && !date.test(v) && !missing.test(v));
+      names = header ? row : [];
+      if (header) continue;
+    }
+    const width = Math.max(row.length, data.length);
+    if (rows >= maxRows || (rows + 1) * width > maxCells) throw Error('large');
+    while (data.length < width) data.push(Array(rows).fill(NaN));
+    for (let i = 0; i < width; i++) {
+      const v = row[i];
+      data[i].push(v && decimal.test(v) ? Number(v) : NaN);
+    }
+    rows++;
+  }
+  if (names === null) throw Error('empty');
+
+  // A sign change can make b - a overflow even for two finite inputs.
+  function mix(a, b, t) {
+    return (a < 0) === (b < 0) ? a + (b - a) * t : a * (1 - t) + b * t;
+  }
+  function resample(series) {
+    if (rows <= bins) {
+      return Array.from({length: bins}, (_, k) => {
+        const x = k * (rows - 1) / (bins - 1), i = Math.floor(x);
+        return mix(series[i], series[Math.min(rows - 1, i + 1)], x - i);
+      });
+    }
+    // A row spans 52 ticks and a bin spans "rows" ticks. Fractional overlaps
+    // contribute proportionally, preserving the mean for any record count.
+    return Array.from({length: bins}, (_, k) => {
+      const start = k * rows, end = start + rows;
+      let mean = 0, cursor = start;
+      while (cursor < end) {
+        const i = Math.floor(cursor / bins);
+        const next = Math.min(end, (i + 1) * bins);
+        mean = mix(mean, series[i], (next - cursor) / (next - start));
+        cursor = next;
+      }
+      return mean;
+    });
+  }
+
+  const columns = [];
+  data.forEach((series, index) => {
+    let prev = -1, min = Infinity, max = -Infinity, count = 0;
+    for (let i = 0; i < rows; i++) {
+      const v = series[i];
+      if (!Number.isFinite(v)) continue;
+      min = Math.min(min, v);
+      max = Math.max(max, v);
+      count++;
+      // Interpolate missing rows without shifting other columns in time.
+      if (prev < 0) series.fill(v, 0, i);
+      else for (let j = prev + 1; j < i; j++)
+        series[j] = mix(series[prev], v, (j - prev) / (i - prev));
+      prev = i;
+    }
+    if (count < 2) return;
+    series.fill(series[prev], prev + 1);
+    const raw = resample(series);
+    const scale = Number.isFinite(max - min) ? 1 : 0.5;
+    const low = min * scale, span = max * scale - low;
+    const values = raw.map(x => !span ? 50 :
+      Math.max(0, Math.min(100, 100 * ((x * scale - low) / span))));
+    columns.push({index, name: names[index] || '', count, min, max, values, raw});
+  });
+  if (!columns.length) throw Error('numeric');
+  return {columns, rows};
+}
+
+</script>
+<script id="threeMF">
+// 3MF Core 1.3 and Materials & Properties 1.2.1, Color Groups.
+// One closed mesh in millimeters, with an optional package-level PNG preview.
+function export3MF(mesh, lut, height, thumbnailBytes) {
+  const xyz = mesh.positions, faces = mesh.indices;
+  if (!Number.isFinite(height) || height <= 0 || !lut || lut.length !== 768)
+    throw Error('Expected a positive model height and 256 RGB entries');
+  if (xyz.length < 12 || xyz.length % 3 || faces.length < 12 || faces.length % 3)
+    throw Error('Expected an indexed solid mesh');
+  const hasPNG = !!(thumbnailBytes && thumbnailBytes.length);
+  if (hasPNG && ![137,80,78,71,13,10,26,10].every((v, i) => thumbnailBytes[i] === v))
+    throw Error('Expected a PNG thumbnail');
+
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  const opc = 'http://schemas.openxmlformats.org/package/2006/';
+  const mf = 'http://schemas.microsoft.com/3dmanufacturing/';
+  const types = xml + '<Types xmlns="' + opc + 'content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>' +
+    (hasPNG ? '<Default Extension="png" ContentType="image/png"/>' : '') + '</Types>';
+  const rels = xml + '<Relationships xmlns="' + opc + 'relationships">' +
+    '<Relationship Id="rel-1" Type="' + mf + '2013/01/3dmodel" Target="/3D/3dmodel.model"/>' +
+    (hasPNG ? '<Relationship Id="rel-2" Type="' + opc +
+      'relationships/metadata/thumbnail" Target="/Metadata/thumbnail.png"/>' : '') +
+    '</Relationships>';
+
+  // Omit requiredextensions so a reader without color support can still use the mesh.
+  const parts = [xml, '<model unit="millimeter" xml:lang="en-US" xmlns="' +
+    mf + 'core/2015/02" xmlns:m="' + mf + 'material/2015/02">\n',
+    '<metadata name="Application">DataClay</metadata>\n<resources>\n<m:colorgroup id="1">\n'];
+  const palette = new Map(), rows = new Uint8Array(256);
+  for (let k = 0; k < 256; k++) {
+    const rgb = (lut[3*k] << 16) | (lut[3*k+1] << 8) | lut[3*k+2];
+    if (!palette.has(rgb)) {
+      palette.set(rgb, palette.size);
+      const hex = ('000000' + rgb.toString(16)).slice(-6).toUpperCase();
+      parts.push('<m:color color="#' + hex + '"/>\n');
+    }
+    rows[k] = palette.get(rgb);
+  }
+  parts.push('</m:colorgroup>\n<object id="2" type="model" name="DataClay" pid="1" pindex="0">\n',
+    '<mesh>\n<vertices>\n');
+  const colors = new Uint8Array(xyz.length / 3);
+  // Nine significant decimal digits round-trip a float32. Flatten the XML in
+  // small batches so a full-size vase does not retain a tree of string fragments.
+  let chunk = [];
+  function line(s) {
+    chunk.push(s);
+    if (chunk.length === 1024) { parts.push(chunk.join('')); chunk = []; }
+  }
+  for (let i = 0; i < xyz.length; i += 3) {
+    const x = xyz[i], y = xyz[i+1], z = xyz[i+2];
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
+      throw Error('Invalid coordinate');
+    colors[i/3] = rows[Math.max(0, Math.min(255, Math.round(z * 255 / height)))];
+    line('<vertex x="' + x.toPrecision(9) + '" y="' + y.toPrecision(9) +
+         '" z="' + z.toPrecision(9) + '"/>\n');
+  }
+  line('</vertices>\n<triangles>\n');
+  for (let i = 0; i < faces.length; i += 3) {
+    const a = faces[i], b = faces[i+1], c = faces[i+2];
+    if (a >= colors.length || b >= colors.length || c >= colors.length ||
+        a === b || a === c || b === c) throw Error('Invalid triangle');
+    line('<triangle v1="' + a + '" v2="' + b + '" v3="' + c + '" pid="1" p1="' +
+         colors[a] + '" p2="' + colors[b] + '" p3="' + colors[c] + '"/>\n');
+  }
+  parts.push(chunk.join(''), '</triangles>\n</mesh>\n</object>\n</resources>\n',
+    '<build><item objectid="2"/></build>\n</model>\n');
+
+  // All XML, paths and names above are ASCII, a subset of UTF-8.
+  function bytes(s) {
+    const data = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) data[i] = s.charCodeAt(i);
+    return data;
+  }
+  const files = [
+    {name: '[Content_Types].xml', data: bytes(types)},
+    {name: '_rels/.rels', data: bytes(rels)},
+    {name: '3D/3dmodel.model', data: bytes(parts.join(''))}
+  ];
+  if (hasPNG) files.push({name: 'Metadata/thumbnail.png', data: thumbnailBytes});
+
+  // Classic ZIP, method 0 (stored). No descriptors or compression dependency.
+  const crcTable = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let v = i;
+    for (let bit = 0; bit < 8; bit++) v = (v >>> 1) ^ ((v & 1) ? 0xEDB88320 : 0);
+    crcTable[i] = v;
+  }
+  let size = 22;
+  for (const f of files) {
+    f.path = bytes(f.name);
+    size += 30 + 46 + 2 * f.path.length + f.data.length;
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < f.data.length; i++)
+      crc = (crc >>> 8) ^ crcTable[(crc ^ f.data[i]) & 255];
+    f.crc = (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  if (size >= 0xFFFFFFFF) throw Error('3MF exceeds classic ZIP size limit');
+  const zip = new Uint8Array(size), view = new DataView(zip.buffer);
+  let pos = 0;
+  function u16(v) { view.setUint16(pos, v, true); pos += 2; }
+  function u32(v) { view.setUint32(pos, v, true); pos += 4; }
+  function put(data) { zip.set(data, pos); pos += data.length; }
+  function header(f, central) {
+    u32(central ? 0x02014B50 : 0x04034B50);
+    if (central) u16(20);
+    u16(20); u16(0); u16(0);
+    u16(0); u16(33); // 1980-01-01 00:00, deterministic DOS timestamp.
+    u32(f.crc); u32(f.data.length); u32(f.data.length);
+    u16(f.path.length); u16(0);
+    if (central) { u16(0); u16(0); u16(0); u32(0); u32(f.offset); }
+    put(f.path);
+  }
+  for (const f of files) { f.offset = pos; header(f, false); put(f.data); }
+  const directory = pos;
+  for (const f of files) header(f, true);
+  const directorySize = pos - directory;
+  u32(0x06054B50); u16(0); u16(0); u16(files.length); u16(files.length);
+  u32(directorySize); u32(directory); u16(0);
+  return zip;
+}
+
+</script>
+<script>
+// Portable CPU rasterizer. Orthographic projection, smooth vertex normals,
+// depth testing and a matte clay shader. No WebGL, libraries or network.
+function prepare(mesh) {
+  const p=mesh.positions, t=mesh.indices, n=new Float32Array(p.length);
+  let radius=0, foot=0;
+  for(let i=0;i<t.length;i+=3){
+    const a=t[i]*3,b=t[i+1]*3,c=t[i+2]*3;
+    const ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],
+          vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2];
+    const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
+    for(const k of [a,b,c]) {n[k]+=x;n[k+1]+=y;n[k+2]+=z;}
+  }
+  for(let k=0;k<p.length;k+=3) {
+    const r=Math.hypot(p[k],p[k+1]);
+    radius=Math.max(radius,r);
+    if(p[k+2]<.01) foot=Math.max(r,foot);
+    const f=1/(Math.hypot(n[k],n[k+1],n[k+2])||1);
+    n[k]*=f; n[k+1]*=f; n[k+2]*=f;
+  }
+  return {...mesh,n,radius,foot};
+}
+function paint(canvas, model, opts) {
+  const {positions:p,indices:t,n,radius,foot}=model;
+  const {yaw,pitch,height,week,lut}=opts;
+  const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const ca=Math.cos(yaw),sa=Math.sin(yaw),ce=Math.cos(pitch),se=Math.sin(pitch);
+  const scale=Math.min(h*.89/(height*ce+radius*1.86*se),w*.76/(2*radius));
+  const cx=w*.5, cy=h*.493, ground=cy+.5*height*ce*scale;
+  const gp=ctx.createRadialGradient(w*.24,h*.20,0,w*.47,h*.49,w*.86);
+  gp.addColorStop(0,'#f6f2ea');gp.addColorStop(1,'#e2dcd0');
+  ctx.fillStyle=gp;ctx.fillRect(0,0,w,h);
+  function shade(x,y,rx,ry,alpha) {
+    ctx.save(); ctx.translate(x,y);ctx.scale(rx,ry);
+    const g=ctx.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,'rgba(54,38,22,'+alpha+')');
+    g.addColorStop(.48,'rgba(54,38,22,'+(alpha*.45)+')');
+    g.addColorStop(1,'rgba(54,38,22,0)');ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
+  shade(cx+scale*radius*.45,ground,scale*radius*1.92,scale*radius*(.2+se*.9),.23);
+  shade(cx,ground+1,scale*foot*1.28,scale*foot*(se+.09),.68);
+  const data=ctx.getImageData(0,0,w,h),out=data.data;
+  const depth=new Float32Array(w*h).fill(-1e6),q=new Float32Array(p.length),light=new Float32Array(p.length/3);
+  for(let i=0;i<p.length;i+=3) {
+    const u=p[i]*sa+p[i+1]*ca, v=p[i+2]-height*.5;
+    q[i]=cx+scale*(p[i]*ca-p[i+1]*sa);
+    q[i+1]=cy+scale*(-u*se-v*ce);
+    q[i+2]=-u*ce+v*se;
+    const x=n[i]*ca-n[i+1]*sa,y=n[i]*sa+n[i+1]*ca,z=n[i+2];
+    const diffuse=Math.max(0,-.61*x-.48*y+.63*z);
+    const spec=Math.pow(Math.max(0,-.35*x-.816*y+.46*z),18);
+    const bounce=Math.max(0,.79*x+.52*y+.31*z);
+    const inner=(n[i]*p[i]+n[i+1]*p[i+1])<-.4;
+    const occlusion=inner ? .24+.52*Math.exp((p[i+2]-height)/13) : 1-.24*Math.exp(-p[i+2]/6);
+    light[i/3]=(.56+.55*diffuse+.13*spec+.23*bounce+.085*z)*occlusion;
+  }
+  for(let i=0;i<t.length;i+=3) {
+    const a=t[i]*3,b=t[i+1]*3,c=t[i+2]*3;
+    const x=q[a],y=q[a+1],u=q[b],v=q[b+1],j=q[c],k=q[c+1];
+    const det=(v-k)*(x-j)+(j-u)*(y-k);
+    if(det>=-1e-8)continue;
+    const x0=Math.max(0,Math.ceil(Math.min(x,u,j))),x1=Math.min(w-1,Math.floor(Math.max(x,u,j)));
+    const y0=Math.max(0,Math.ceil(Math.min(y,v,k))),y1=Math.min(h-1,Math.floor(Math.max(y,v,k)));
+    const aa=(v-k)/det,ab=(j-u)/det,ba=(k-y)/det,bb=(x-j)/det;
+    const la=light[t[i]],lb=light[t[i+1]],lc=light[t[i+2]];
+    for(let py=y0;py<=y1;py++){
+      let A=aa*(x0-j)+ab*(py-k),B=ba*(x0-j)+bb*(py-k);
+      for(let px=x0;px<=x1;px++,A+=aa,B+=ba){
+        const C=1-A-B;if(A<-.00001||B<-.00001||C<-.00001) continue;
+        const d=A*q[a+2]+B*q[b+2]+C*q[c+2],pos=py*w+px;
+        if(d<=depth[pos])continue;depth[pos]=d;
+        const z=A*p[a+2]+B*p[b+2]+C*p[c+2];
+        const l=A*la+B*lb+C*lc;
+        const band=(week>=0 && Math.abs(z/height*52-week-.5)<.43);
+        const noise=(Math.imul((px*773+py*8377)^0x75ac7,2375237)>>>26)*.081-2.5;
+        const glint=Math.max(l-.90,0)*67+noise;
+        const o=pos*4;
+        // Color in model coordinates so a gradient follows the clay when tilted.
+        const row=3*Math.min(255,Math.max(0,Math.round(z*255/height)));
+        out[o]=band?255:lut[row]*l+glint;
+        out[o+1]=band?213:lut[row+1]*l+glint;
+        out[o+2]=band?99:lut[row+2]*l+glint;
+      }
+    }
+  }
+  ctx.putImageData(data,0,0);
+}
+
+function parseLog(text) {
+  const dates=[];
+  let last=-Infinity;
+  for(const raw of text.split(/\r?\n/)) {
+    const s=raw.trim();if(!s)continue;
+    if(!/^\d{4}-\d\d-\d\d$/.test(s))return null;
+    const d=Date.parse(s+'T00:00:00Z');
+    if(!Number.isFinite(d)||iso(d)!==s||d<0)return null;
+    last=Math.max(last,d);dates.push(d);
+  }
+  if(!dates.length)return null;
+  const start=last-363*day,weeks=Array(52).fill(0);
+  for(const d of dates)if(d>=start)weeks[Math.floor((d-start)/(7*day))]++;
+  return {start,weeks};
+}
+
+// Each workspace remembers its data and controls. Inputs never leave the tab.
+const $=id=>document.getElementById(id);
+const $canvas=$('scene'),$bars=$('bars'),shapes=[...$('shapes').children];
+const day=86400000,iso=x=>new Date(x).toISOString().slice(0,10);
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+let en=false, mode='audio', source=0, start=null, model, pending=0, moving=false, idle, drag;
+const tr=(zh,english)=>en?english:zh;
+const samples=[
+  [1,2,4,3,5,8,7,10,12,4,2,5,7,13,22,19,18,21,35,33,41,22,12,11,7,4,6,9,6,15,12,8,4,1,0,0,0,1,2,3,3,2,1,0,0,0,2,3,7,9,12,15],
+  Array.from({length:52},(_,i)=>7+(i*13)%9),
+  [0,0,0,9,15,25,12,16,6,2,0,0,0,0,2,0,0,0,1,3,4,8,5,1,0,0,0,0,2,6,10,21,15,17,12,9,20,23,12,3,0,0,0,1,0,3,11,5,0,0,0,0]
+];
+
+const defaults={
+  audio:{style:1,twist:31,height:116,color:17,amp:96},
+  photo:{style:0,twist:54,height:116,color:-1,amp:87},
+  text: {style:2,twist:58,height:116,color:19,amp:98},
+  date: {style:0,twist:84,height:116,color:-1,amp:100},
+  draw: {style:0,twist:14,height:116,color:20,amp:100},
+  git:  {style:0,twist:72,height:116,color:16,amp:100},
+  csv:  {style:1,twist:49,height:116,color:25,amp:100}
+};
+const modes=Object.keys(defaults),workspaces={};
+// The landscape is drawn locally so the app works offline. Image rows are
+// sampled over the entire bitmap, including any parts outside the thumbnail.
+function demoImage(){
+  const c=document.createElement('canvas');c.width=672;c.height=456;
+  const g=c.getContext('2d'),sky=g.createLinearGradient(0,0,0,456);
+  for(const [v,col] of [[0,'#4B599A'],[.24,'#EC8C88'],[.45,'#FFD58A'],[.6,'#FFA773'],[1,'#303C6A']])sky.addColorStop(v,col);
+  g.fillStyle=sky;g.fillRect(0,0,672,456);
+  g.fillStyle='#fff3c7';g.beginPath();g.arc(414,188,60,0,Math.PI*2);g.fill();
+  for(let i=0;i<4;i++){
+    g.fillStyle=['#ce7369','#a75668','#633d63','#29284c'][i];
+    g.beginPath();g.moveTo(0,456);
+    for(let x=0;x<=672;x++){
+      const t=x/672;
+      const h=225+52*i+40*Math.sin(5*t+i*2.62)+23*Math.sin(13*t+3*i)
+        +6*Math.cos(42*t+2*i)+3*Math.sin(95*t+i)+1.1*Math.sin(191*t);
+      g.lineTo(x,h);
+    }
+    g.lineTo(672,456);g.closePath();g.fill();
+  }
+  return c;
+}
+function readImage(image){
+  const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;
+  const c=document.createElement('canvas');
+  c.width=224;c.height=208;
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';
+  g.drawImage(image,0,0,c.width,c.height);
+  const result=photoProfile(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+  const prev=$('thumb'),p=prev.getContext('2d'),s=Math.min(prev.width/w,prev.height/h);
+  p.fillStyle='#eae6db';p.fillRect(0,0,prev.width,prev.height);
+  p.drawImage(image,(prev.width-w*s)/2,(prev.height-h*s)/2,w*s,h*s);
+  return {...result,w,h};
+}
+let photo=readImage(demoImage()),negative=false,usingDemo=true,imageBusy=false,imageTicket=0;
+let calendar=dateProfile($('occasionDay').value,$('occasion').value),badDate=false;
+const sampleTable='Day,Steps,Focus (min),Pages\n'+Array.from({length:35},(_,i)=>
+  ['D'+(i+1),Math.round(7200+2800*Math.cos(i/2.5)+1650*Math.sin(i*.35)+750*Math.cos(i*2)),
+   Math.round(38+25*Math.cos(i*.29+2)+7*Math.sin(i*1.2)),Math.round(12+9*Math.cos(i*.44+3)+2*Math.sin(i))].join(',')
+).join('\n');
+let table=parseCSV(sampleTable),col=0,tableDemo=true,tableTicket=0;
+const num=x=>Number(x.toPrecision(6)).toString();
+function sourceLabels(){
+  if(mode==='photo'){
+    $('photoInfo').textContent=imageBusy?tr('正在读取…','Reading…'):usingDemo?tr('示例 · 日落山谷','Demo · Sunset valley'):photo.w+' × '+photo.h+' px';
+    $('photoStops').style.background='linear-gradient(to right,'+photo.stops.join(',')+')';
+    $('invertPhoto').setAttribute('aria-pressed',negative);
+    $('invertPhoto').textContent=negative?tr('恢复明暗','Restore brightness'):tr('反转明暗','Invert brightness');
+    $('resetPhoto').disabled=usingDemo&&!negative&&!imageBusy;
+  }
+  if(mode==='date'){
+    $('dateInfo').textContent=badDate?'':tr('按年月日生成 · 可重复','Repeatable date profile');
+    $('dateError').textContent=badDate?tr('请补全有效日期，预览保留上次造型。','Enter a valid date to update the last preview.'):'';
+    $('dateTint').disabled=badDate;
+  }
+  if(mode==='csv'){
+    $('column').replaceChildren(...table.columns.map((s,i)=>{
+      const name=tableDemo?tr(['步数','专注分钟数','阅读页数'][i],s.name):s.name||tr('第 '+(s.index+1)+' 列','Column '+(s.index+1));
+      return new Option(name,String(i));
+    }));
+    $('column').selectedIndex=col;
+    const current=table.columns[col];
+    $('sampleCSV').disabled=tableDemo&&col===0;
+    $('rowCount').textContent=(tableDemo?tr('示例 · ','Demo · '):'')+table.rows+tr(' 行',' rows');
+    $('rangeInfo').textContent=tr('范围 ','Range ')+num(current.min)+' – '+num(current.max)
+      +(current.count===table.rows?'':tr(' · 已补齐缺值',' · gaps filled'));
+  }
+}
+function tintSource(k,data){
+  Object.assign(workspaces[k],{color:-1,custom:data.stops.slice(),flipped:false});
+  if(mode===k)applyColor();
+}
+function refreshPhoto(source,isDemo){
+  photo=readImage(source);negative=false;usingDemo=isDemo;
+  tintSource('photo',photo);
+  $('photoError').textContent='';
+}
+async function importPhoto(f){
+  if(!f)return;
+  const version=++imageTicket;
+  let url;
+  imageBusy=true;$('photoError').textContent='';copyForMode();
+  try{
+    if(f.size>32*1024*1024)throw Error('large');
+    if(!/^(image\/(png|jpeg|webp|avif|bmp))$/i.test(f.type)&&!(/\.(jpe?g|png|webp|avif|bmp)$/i.test(f.name)&&!f.type))throw Error('format');
+    const image=new Image();
+    image.src=url=URL.createObjectURL(f);
+    await image.decode();
+    if(version===imageTicket)refreshPhoto(image,false);
+  }catch(e){
+    if(version===imageTicket)$('photoError').textContent=e.message==='large'?tr('请选择 32 MB 以内的照片。','Use a photo up to 32 MB.'):
+      e.message==='transparent'?tr('图片完全透明，请换一张。','Image is transparent. Try a different one.'):
+      tr('无法读取图片，请尝试 JPG、PNG 或 WebP。','Could not read this image. Try JPEG, PNG or WebP.');
+  }finally{
+    if(url)URL.revokeObjectURL(url);
+    if(version===imageTicket){imageBusy=false;if(mode==='photo'){copyForMode();chart();}}
+  }
+}
+function filesFor(button,field,dropTarget,handler){
+  const area=$(dropTarget);
+  $(button).onclick=()=>$(field).click();
+  $(field).onchange=e=>{handler(e.target.files[0]);e.target.value='';};
+  area.ondragover=e=>{e.preventDefault();area.classList.add('dragging');};
+  area.ondragleave=()=>area.classList.remove('dragging');
+  area.ondrop=e=>{e.preventDefault();area.classList.remove('dragging');handler(e.dataTransfer.files[0]);};
+}
+filesFor('choosePhoto','imageFile','photoBlock',importPhoto);
+$('dropPhoto').onclick=()=>$('imageFile').click();
+$('resetPhoto').onclick=()=>{imageTicket++;imageBusy=false;refreshPhoto(demoImage(),true);copyForMode();chart();};
+$('photoTint').onclick=()=>tintSource('photo',photo);
+$('invertPhoto').onclick=()=>{negative=!negative;sourceLabels();chart();};
+$('dateTint').onclick=()=>tintSource('date',calendar);
+function changeDate(){
+  try{calendar=dateProfile($('occasionDay').value,$('occasion').value);badDate=false;}
+  catch{badDate=true;}
+  copyForMode();
+  if(!badDate){tintSource('date',calendar);chart();}
+}
+$('occasionDay').oninput=changeDate;$('occasion').onchange=changeDate;
+function csvMessage(e){
+  const messages={
+    empty:tr('请先输入数据。','Enter some data first.'),
+    numeric:tr('至少一列需要两个有效数字。','Include at least two numbers in one column.'),
+    large:tr('数据量过大，请缩减行列或选择 5 MB 以内的文件。','Reduce the table size or choose a file up to 5 MB.'),
+    invalid:tr('无法解析。请检查引号和分隔符，或另存为 UTF-8 CSV。','Check delimiters and quotes, or save as UTF-8 CSV.')
+  };
+  return messages[e.message]||messages.invalid;
+}
+function replaceCSV(s,isDemo=false){
+  if(s.length>5242880)throw Error('large');
+  table=parseCSV(s);tableDemo=isDemo;col=0;
+  $('csvError').textContent='';
+  if(mode==='csv'){sourceLabels();chart();}
+}
+async function loadTable(f){
+  if(!f)return;
+  const version=++tableTicket;
+  try{
+    if(f.size>5242880)throw Error('large');
+    const raw=await f.arrayBuffer();
+    if(version!==tableTicket)return;
+    const b=new Uint8Array(raw);
+    const enc=b[0]===255&&b[1]===254?'utf-16le':b[0]===254&&b[1]===255?'utf-16be':'utf-8';
+    replaceCSV(new TextDecoder(enc,{fatal:true}).decode(b));
+  }catch(e){if(version===tableTicket)$('csvError').textContent=csvMessage(e);}
+}
+filesFor('chooseCSV','csvFile','csvBlock',loadTable);
+$('pasteCSV').onclick=()=>{$('pasteError').textContent='';$('tableDialog').showModal();$('csvText').focus();};
+$('closeTable').onclick=()=>$('tableDialog').close();
+$('useTable').onclick=()=>{
+  try{tableTicket++;replaceCSV($('csvText').value);$('tableDialog').close();}
+  catch(e){$('pasteError').textContent=csvMessage(e);}
+};
+$('sampleCSV').onclick=()=>{tableTicket++;replaceCSV(sampleTable,true);};
+$('column').onchange=e=>{col=+e.target.value;sourceLabels();chart();};
+$('getCSV').onclick=()=>save(new Blob(['\ufeff'+sampleTable],{type:'text/csv;charset=utf-8'}),'DataClay-sample.csv');
+
+const initState=k=>({...defaults[k],custom:k==='date'?calendar.stops.slice():k==='photo'?photo.stops.slice():['#2846a4','#efaaaa'],flipped:false,week:-1,yaw:.25,pitch:.235});
+for(const k of modes)workspaces[k]=initState(k);
+let state=workspaces.audio;
+const words=['山有木兮木有枝','DataClay','山海之间','Hello, world!','春风又绿江南岸','To the moon'];
+let textIndex=0,letter=textProfile(words[0]), textError='';
+$('words').value=words[0];
+let audioData=demoAudio(),sound=audioProfile(audioData.channels,audioData.sampleRate),customAudio='';
+let templateIndex=0,curve=drawTemplate(0),historyStack=[],edited=false,drawPoint=null;
+const icon=p=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
+const playIcon='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l12 8-12 8Z"/></svg>';
+const pauseIcon=icon('M9 5v14M15 5v14');
+const orbitIcon=icon('M9 16l3 3-3 3M12 19C-2 19-2 9 12 9c11 0 14 7 4 9M12 3v11');
+function getValues(){
+  switch(mode){
+    case 'audio': return sound.values;
+    case 'photo': return negative?photo.values.map(x=>100-x):photo.values;
+    case 'date': return calendar.values;
+    case 'csv': return table.columns[col].values;
+    case 'text': return letter.values;
+    case 'draw': return curve;
+    case 'git': return samples[source];
+  }
+}
+function kind(){return mode==='git'||mode==='draw'?mode:'profile';}
+function label(button,s){button.title=s;button.setAttribute('aria-label',s);}
+function copyForMode(){
+  const i=modes.indexOf(mode);
+  $('modeIndex').textContent='0'+(i+1)+'   /   '+['AUDIO','PHOTO','TEXT','SPECIAL DATE','FREEHAND','GIT HISTORY','CSV DATA'][i];
+  $('title').textContent=tr(['用声音塑造瓶身','把照片里的光影做成花瓶','写一句话，生成一只花瓶','为特别的日子做一只花瓶','手绘瓶身曲线','把提交记录捏成花瓶','用一列数据塑形'][i],['Shape a sound.','From photo to pottery.','A vessel from words.','Mark a special day.','Draw the silhouette.','Your commits, in clay.','Turn a column into clay.'][i]);
+  $('intro').textContent=tr([
+    '瓶身随音量实时变化。每段最多录 60 秒，停止后可回放。',
+    '选择或拖入照片，从下往上提取配色。画面越亮，瓶身越宽。',
+    '输入名字、诗句或表情。字符和顺序共同决定轮廓，同样的文字可以复现相同的造型。',
+    '年月日决定瓶身起伏和配色。切换生日和纪念日，生成一对互补轮廓。',
+    '在中线任意一侧上下描画，越靠外，瓶身越宽。曲线会自动镜像并平滑。',
+    '从瓶底到瓶口记录 52 周的开发节奏。每周提交越多，瓶身对应的位置就越饱满。',
+    '导入表格或粘贴数字。第一行在瓶底，最后一行在瓶口，数值越大越宽。'
+  ][i],[
+    'Speak into your mic to shape the vessel in real time. Record up to 60 seconds, then play it back.',
+    'Choose or drop a photo. Bright areas widen the vessel. The glaze follows the image from bottom to top.',
+    'Type a name, phrase or emoji. The characters and their order create a repeatable profile.',
+    'A birthday or anniversary sets the curves and colors. Switch occasions to see the complementary profile.',
+    'Trace either side from top to bottom. The curve is mirrored and smoothed as you draw.',
+    'Each week shapes a band, from base to rim. More commits give the vessel a fuller curve.',
+    'Import or paste a series. Read down a column to move from base to rim. Larger values widen the body.'
+  ][i]);
+  $('formLabel').textContent=mode==='draw'?tr('表面棱纹','Ribs'):tr('器型','Form');
+  shapes.forEach((b,j)=>{
+    b.querySelector('span').textContent=mode==='draw'?tr(['柔棱','细棱','宽棱'][j],['Soft','Fine','Broad'][j]):tr(['花苞','直筒','花冠'][j],['Bud','Flute','Bloom'][j]);
+  });
+  $('sampleAudio').hidden=!customAudio;
+  $('track').textContent=customAudio||tr('示例 · 合成海浪声','Demo · Synthetic surf');
+  $('track').title=$('track').textContent;
+  $('textNotice').textContent=textError==='empty'?tr('请输入文字，当前保留上次预览。','Type to update the last preview.'):textError?tr('最多 240 个码点，已暂停更新。','Use up to 240 code points.'):'';
+  $('words').placeholder=tr('输入你的文字','Type something');
+  $('ampLine').hidden=mode==='draw';
+  const disabled=mode==='text'&&!!textError||!!live||mode==='date'&&badDate||mode==='photo'&&imageBusy;
+  $('stl').disabled=disabled;$('png').disabled=disabled;$('mf').disabled=disabled||saving3MF;
+  sourceLabels();
+  $('undo').disabled=historyStack.length===0;
+  soundUI();micUI();
+}
+function captions(){
+  const form=shapes[state.style].textContent.trim();
+  $('fig').textContent=mode.toUpperCase();
+  $('formName').textContent='/  '+form;
+  const t=getValues().reduce((a,b)=>a+b,0);
+  $('total').textContent=mode==='git'?t.toLocaleString('en-US')+tr(' 次提交 · 52 周',' commits · 52 weeks'):
+    mode==='audio'?tr('声音强度','Energy')+' · '+sound.duration.toFixed(2)+' s':
+    mode==='photo'?tr('照片亮度 · 52 段','Image brightness · 52 bands'):
+    mode==='date'?($('occasion').value==='birthday'?tr('生日曲线','Birthday'):tr('纪念日曲线','Anniversary'))+tr(' · 52 段',' · 52 bands'):
+    mode==='csv'?tr('数据曲线 · ','Data · ')+table.rows+tr(' 行',' rows'):
+    mode==='text'?tr('文字曲线 · ','Text · ')+letter.count+tr(' 个字符',' characters'):
+    (edited?tr('手绘轮廓','Custom profile'):tr('示例轮廓','Sample profile'))+tr(' · 52 段',' · 52 bands');
+  shapes.forEach((b,i)=>b.setAttribute('aria-pressed',state.style===i));
+}
+function render(quick=false) {
+  moving=quick;
+  if(quick){clearTimeout(idle);idle=setTimeout(()=>render(),115);}
+  if(pending)return;
+  pending=requestAnimationFrame(()=>{
+    pending=0;
+    const w=$canvas.clientWidth,h=$canvas.clientHeight;
+    if(w<2||h<2)return;
+    const res=Math.min(moving?1:2,(moving?720:1600)/Math.max(w,h));
+    const W=Math.round(w*res),H=Math.round(h*res);
+    if($canvas.width!==W||$canvas.height!==H){$canvas.width=W;$canvas.height=H;}
+    paint($canvas,model,state);
+  });
+}
+
+function update(quick=false){
+  for(const name of ['height','twist','amp']){
+    const el=$(name);state[name]=+el.value;
+    el.style.setProperty('--v',100*(+el.value-el.min)/(el.max-el.min)+'%');
+  }
+  $('tLabel').textContent=state.twist+'°';$('hLabel').textContent=state.height+' mm';$('aLabel').textContent=state.amp+'%';
+  model=prepare(makeMesh(getValues(),state.style,state.twist,state.height,kind(),state.amp/100));
+  $('dim').textContent='Ø '+(model.radius*2).toFixed(1)+' × '+state.height+' mm';
+  captions(); render(quick);
+}
+function detail(i){
+  if(i<0)return tr('划过图表，定位瓶身','Explore the bands');
+  if(mode==='git')return (source===3?iso(start+i*7*day):tr('第 '+(i+1)+' 周','Week '+(i+1)))+' · '+samples[source][i]+tr(' 次提交',' commits');
+  if(mode==='text')return '「'+(letter.labels[i].trim()||tr('空格','Space'))+'」 · '+(i+1)+'/52';
+  if(mode==='audio')return (sound.duration*i/52).toFixed(2)+' s · '+Math.round(sound.values[i])+'%';
+  if(mode==='photo')return tr('亮度 ','Brightness ')+Math.round(photo.values[i])+'%';
+  if(mode==='csv')return tr('采样值 ','Sample ')+num(table.columns[col].raw[i]);
+  return tr('高度 ','Height ')+Math.round((i+.5)*state.height/52)+' mm';
+}
+function highlight(i,force=false){
+  if(i===state.week&&!force)return;
+  if(state.week>=0)$bars.children[state.week]?.classList.remove('over');
+  state.week=i;
+  if(i>=0)$bars.children[i].classList.add('over');
+  $('readout').textContent=detail(i);render(true);
+}
+function chart(fast=false){
+  const s=getValues(),mx=mode==='git'?Math.max(1,...s):100;
+  $bars.classList.toggle('wave',mode==='audio');
+  if(!$bars.children.length)$bars.replaceChildren(...s.map(()=>document.createElement('i')));
+  s.forEach((v,i)=>{
+    const b=$bars.children[i],val=mode==='git'?Math.sqrt(v/mx):v/mx;
+    b.style.height=(val*100)+'%';b.style.opacity=.52+.48*val;b.classList.toggle('zero',!v);
+    b.style.backgroundColor=v?barColor(i):'';
+  });
+  $('dates').replaceChildren(...[0,13,26,39,51].map((v,j)=>{
+    const el=document.createElement('span');
+    el.textContent=mode==='git'?(source===3?iso(start+day*(7*v+(j===4?6:0))).slice(5):'W'+String(v+1).padStart(2,'0')):
+      mode==='audio'?(j*sound.duration/4).toFixed(1)+'s':
+      [tr('瓶底','Base'),'25%','50%','75%',tr('瓶口','Rim')][j];
+    return el;
+  }));
+  highlight(-1,true);update(fast);
+}
+function inspectBar(e){
+  if(playing)return;
+  const rect=$bars.getBoundingClientRect();
+  highlight(clamp(Math.floor((e.clientX-rect.left)/rect.width*52),0,51));
+}
+$bars.onpointermove=inspectBar;$bars.onpointerdown=inspectBar;
+$bars.onpointerleave=$bars.onblur=()=>{if(!playing)highlight(-1);};
+$bars.onkeydown=e=>{
+  if(!playing&&['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();highlight(clamp(state.week+(e.key==='ArrowRight'?1:-1),0,51));
+  }
+};
+let spinFrame=0;
+function spinUI(){
+  $('spin').innerHTML=spinFrame?pauseIcon:orbitIcon;
+  $('spin').setAttribute('aria-pressed',!!spinFrame);
+  label($('spin'),spinFrame?tr('暂停旋转','Pause rotation'):tr('自动旋转','Auto rotate'));
+}
+function stopSpin(){cancelAnimationFrame(spinFrame);spinFrame=0;spinUI();render();}
+$('spin').onclick=()=>{
+  if(spinFrame){stopSpin();return;}
+  let prev=performance.now();
+  function tick(t){
+    if(t-prev>30){state.yaw+=Math.min(100,t-prev)*.00055;prev=t;render(true);}
+    spinFrame=requestAnimationFrame(tick);
+  }
+  spinFrame=requestAnimationFrame(tick);spinUI();
+};
+function rotate(dx,dy){
+  state.yaw+=dx;state.pitch=Math.min(1.12,Math.max(.065,state.pitch+dy));render(true);
+}
+$canvas.onpointerdown=e=>{
+  $canvas.setPointerCapture(e.pointerId);
+  stopSpin();drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+};
+$canvas.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  rotate((e.clientX-drag.x)*.012,(e.clientY-drag.y)*.007);
+  drag.x=e.clientX;drag.y=e.clientY;
+};
+$canvas.onlostpointercapture=()=>{drag=null;render();};
+$canvas.onkeydown=e=>{
+  const dirs={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]};
+  if(dirs[e.key]){e.preventDefault();rotate(...dirs[e.key]);}
+};
+$('reset').onclick=()=>{stopSpin();state.yaw=.25;state.pitch=.235;render();};
+
+shapes.forEach((b,i)=>b.onclick=()=>{state.style=i;update();});
+// Stops are ordered from the foot to the lip. Keep the original six indices stable.
+const finishes = [
+  {zh:'陶土', en:'Clay',      stops:['#C1633B']},
+  {zh:'白瓷', en:'Porcelain', stops:['#DDD1B7']},
+  {zh:'青瓷', en:'Sage',      stops:['#72917F']},
+  {zh:'靛蓝', en:'Indigo',    stops:['#436393']},
+  {zh:'梅紫', en:'Plum',      stops:['#785870']},
+  {zh:'炭黑', en:'Charcoal',  stops:['#3D3F42']},
+  {zh:'朱砂', en:'Cinnabar',  stops:['#B83F36']},
+  {zh:'胭脂', en:'Carmine',   stops:['#943851']},
+  {zh:'藕粉', en:'Rose',      stops:['#D69A99']},
+  {zh:'琥珀', en:'Amber',     stops:['#D69939']},
+  {zh:'松绿', en:'Pine',      stops:['#256558']},
+  {zh:'松石', en:'Turquoise', stops:['#3B9C9B']},
+  {zh:'天青', en:'Sky',       stops:['#89B6CF']},
+  {zh:'钴蓝', en:'Cobalt',    stops:['#2846A4']},
+  {zh:'藤紫', en:'Wisteria',  stops:['#9D89C6']},
+  {zh:'栗棕', en:'Chestnut',  stops:['#744532']},
+
+  {zh:'日落', en:'Sunset',    stops:['#552E52','#C1494C','#F18B51','#FFDB99']},
+  {zh:'深海', en:'Ocean',     stops:['#102B54','#125D8B','#32A5B4','#A6E6D9']},
+  {zh:'粉紫', en:'Lilac',     stops:['#59408E','#AC78C6','#F7B4C7']},
+  {zh:'玉釉', en:'Jade',      stops:['#12463F','#3E8878','#97CBB1','#E6EACF']},
+  {zh:'星云', en:'Nebula',    stops:['#192242','#47449E','#A0449C','#F99397']},
+  {zh:'彩虹', en:'Rainbow',   stops:['#6049AC','#2FB7BD','#F4D552','#E44B5B']},
+  {zh:'青花', en:'Delft',     stops:['#153B94','#649AD0','#F1F0E5']},
+  {zh:'墨金', en:'Ink gold',  stops:['#22232A','#554532','#CC9645','#F1CF83']},
+  {zh:'晚霞', en:'Dusk',      stops:['#FFBE8A','#D16A7A','#744F84','#242E59']},
+  {zh:'极光', en:'Aurora',    stops:['#302060','#185387','#44CBAB','#C5E98C']},
+  {zh:'樱雪', en:'Sakura',    stops:['#AA3F5D','#E4899E','#FFE5D6']},
+  {zh:'竹林', en:'Bamboo',    stops:['#304533','#6C9444','#E2D982']},
+  {zh:'赤陶', en:'Sienna',    stops:['#692A26','#C86533','#F1BD82']},
+  {zh:'沙洲', en:'Lagoon',    stops:['#186775','#57B6B3','#F3DEAB','#CB8351']},
+  {zh:'烟青', en:'Mist',      stops:['#364955','#DCE5DF']},
+  {zh:'曜石', en:'Obsidian',  stops:['#D4CBBC','#808692','#34333D','#171920']}
+];
+
+// Interpolate in Oklab for more even changes in perceived lightness.
+// The renderer only has to read three consecutive bytes per height.
+function finishLUT(stops) {
+  if (!Array.isArray(stops) || !stops.length) throw Error('Expected color stops');
+  const rgb = stops.map(hex => {
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) throw Error('Expected #RRGGBB');
+    const c = parseInt(hex.slice(1), 16);
+    return [c >>> 16, (c >>> 8) & 255, c & 255];
+  });
+  const lut = new Uint8ClampedArray(256 * 3);
+  if (rgb.length === 1) {
+    for (let i = 0; i < 256; i++) lut.set(rgb[0], 3 * i);
+    return lut;
+  }
+  function linear(byte) {
+    const x = byte / 255;
+    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  }
+  function srgb(x) {
+    return 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+  }
+  const lab = rgb.map(color => {
+    const [r, g, b] = color.map(linear);
+    const l = Math.cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b);
+    const m = Math.cbrt(0.2119034982*r + 0.6806995451*g + 0.1073969566*b);
+    const s = Math.cbrt(0.0883024619*r + 0.2817188376*g + 0.6299787005*b);
+    return [
+      0.2104542553*l + 0.7936177850*m - 0.0040720468*s,
+      1.9779984951*l - 2.4285922050*m + 0.4505937099*s,
+      0.0259040371*l + 0.7827717662*m - 0.8086757660*s
+    ];
+  });
+  // Preserve the exact sRGB endpoint bytes, even on the gamut boundary.
+  lut.set(rgb[0], 0);
+  lut.set(rgb[rgb.length - 1], 255 * 3);
+  for (let i = 1; i < 255; i++) {
+    const position = i * (lab.length - 1) / 255;
+    const j = Math.floor(position), t = position - j;
+    const from = lab[j], to = lab[j + 1];
+    const L = from[0] + (to[0] - from[0]) * t;
+    const a = from[1] + (to[1] - from[1]) * t;
+    const b = from[2] + (to[2] - from[2]) * t;
+    const l = (L + 0.3963377774*a + 0.2158037573*b) ** 3;
+    const m = (L - 0.1055613458*a - 0.0638541728*b) ** 3;
+    const s = (L - 0.0894841775*a - 1.2914855480*b) ** 3;
+    lut[3*i]     = srgb( 4.0767416621*l - 3.3077115913*m + 0.2309699292*s);
+    lut[3*i + 1] = srgb(-1.2684380046*l + 2.6097574011*m - 0.3413193965*s);
+    lut[3*i + 2] = srgb(-0.0041960863*l - 0.7034186147*m + 1.7076147010*s);
+  }
+  return lut;
+}
+
+// Surface finish never affects the mesh. This palette is per workspace.
+function barColor(i,toneDown=true){
+  const j=3*Math.round(i*255/51);
+  const rgb=[...state.lut.subarray(j,j+3)];
+  return 'rgb('+rgb.map(n=>toneDown?Math.min(178,n):n).join(',')+')';
+}
+function swatch(i,parent){
+  const b=document.createElement('button');
+  b.dataset.index=i;
+  b.onclick=()=>{state.color=+b.dataset.index;state.flipped=false;applyColor();};
+  $(parent).append(b);
+}
+[0,2,3,16,17,20,-1].forEach(i=>swatch(i,'colors'));
+finishes.forEach((f,i)=>swatch(i,i<16?'solids':'gradients'));
+function syncColor(){
+  const active=finishes[state.color];
+  const stops=active?[...active.stops]:[...state.custom];
+  if(state.flipped)stops.reverse();
+  state.lut=finishLUT(stops);
+  const quick=[...$('colors').children];
+  const match=quick.slice(0,-1).some(el=>+el.dataset.index===state.color);
+  quick.at(-1).dataset.index=match?'19':String(state.color);
+  $('finishName').textContent=active?tr(active.zh,active.en):tr('自定义','Custom');
+  for(const el of document.querySelectorAll('.swatches button')){
+    const i=+el.dataset.index,selected=i===state.color;
+    const f=finishes[i],c=selected?stops:f.stops;
+    el.style.background=c.length>1?'linear-gradient(to top,'+c.join(',')+')':c[0];
+    label(el,f?tr(f.zh,f.en):tr('自定义','Custom'));
+    el.setAttribute('aria-pressed',selected);
+  }
+  $('customStyle').value=stops.length>1?'blend':'flat';
+  $('lower').value=stops[0];$('upper').value=stops.length>1?stops.at(-1):'#f2d4ab';
+  $('upperField').hidden=stops.length===1;
+  $('lowerName').textContent=stops.length>1?tr('瓶底','Base'):tr('颜色','Color');
+  $('flip').disabled=stops.length===1;
+}
+function applyColor(){
+  syncColor();
+  const s=getValues();
+  [...$bars.children].forEach((b,i)=>b.style.backgroundColor=s[i]?barColor(i):'');
+  render();
+}
+function customFinish(){
+  state.custom=[$('lower').value];
+  if($('customStyle').value==='blend')state.custom.push($('upper').value);
+  state.color=-1;state.flipped=false;applyColor();
+}
+$('lower').oninput=$('upper').oninput=$('customStyle').onchange=customFinish;
+$('flip').onclick=()=>{state.flipped=!state.flipped;applyColor();};
+$('openPalette').onclick=()=>{
+  const open=$('swatchPanel').hidden;
+  $('swatchPanel').hidden=!open;
+  $('openPalette').setAttribute('aria-expanded',open);
+  document.body.classList.toggle('paletteOpen',open);
+  if(open&&window.innerWidth<=760)document.querySelector('.stage').scrollIntoView({block:'start'});
+};
+const smallScreen=matchMedia('(max-width:760px)');
+function placePalette(){
+  if(smallScreen.matches)document.querySelector('.stage').after($('finishTools'));
+  else $('finishHome').append($('finishTools'));
+}
+smallScreen.addEventListener('change',placePalette);placePalette();
+
+for(const key of ['height','twist','amp'])$(key).oninput=()=>update(true);
+function restoreControls(){
+  for(const key of ['height','twist','amp'])$(key).value=state[key];
+  syncColor();copyForMode();spinUI();chart();
+  if(mode==='draw')drawPad();
+}
+function switchMode(k){
+  if(!modes.includes(k))return;
+  if(k===mode)return;
+  $('exportStatus').textContent='';
+  if(live)abandonTake();
+  stopSpin();stopAudio();highlight(-1,true);
+  mode=k;state=workspaces[k];
+  for(const m of modes)$(m+'Block').hidden=k!==m;
+  for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===k);
+  restoreControls();
+}
+for(const b of $('modes').children)b.onclick=()=>switchMode(b.dataset.mode);
+$('restore').onclick=()=>{
+  stopSpin();stopAudio();state=workspaces[mode]=initState(mode);restoreControls();
+};
+// Git logs always stay local.
+$('open').onclick=()=>{$('status').textContent='';$('importer').showModal();};
+$('close').onclick=()=>$('importer').close();
+$('choose').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  e.target.value='';
+  if(f.size>5*1024*1024){$('status').textContent=tr('请选择小于 5 MB 的日期文件。','Choose a file up to 5 MB.');return;}
+  try{
+    const buf=await f.arrayBuffer(),b=new Uint8Array(buf);
+    $('log').value=new TextDecoder(b[0]===255&&b[1]===254?'utf-16le':'utf-8').decode(buf);
+    $('status').textContent='';
+  }catch{$('status').textContent=tr('读取失败，请粘贴日期。','Could not read the file. Paste the dates instead.');}
+};
+
+$('source').onchange=e=>{source=+e.target.value;chart();};
+$('apply').onclick=()=>{
+  const data=parseLog($('log').value);
+  if(!data){$('status').textContent=tr('请每行输入一个有效日期，格式为 YYYY-MM-DD。','Enter a valid YYYY-MM-DD date on each line.');return;}
+  start=data.start;samples[3]=data.weeks;
+  if(!$('source').options[3])$('source').add(new Option('','3'));
+  $('source').options[3].textContent=tr('我的提交记录','My Git history');
+  $('source').value='3';source=3;chart();$('importer').close();
+};
+function readText(){
+  const s=$('words').value.normalize('NFC'),n=[...s].length;
+  textError=!s.trim()?'empty':n>240?'length':'';
+  $('len').textContent=n+' / 240';copyForMode();
+  if(textError)return;
+  letter=textProfile(s);chart(true);
+}
+$('words').oninput=readText;
+$('swapText').onclick=()=>{
+  textIndex=(textIndex+1)%words.length;
+  $('words').value=words[textIndex];readText();
+};
+// Decode a local recording once. The same PCM drives analysis and playback.
+let playing=false,ctx=null,node=null,from=0,epoch=0,frame=0,fileVersion=0,playerVersion=0;
+function position(){return playing?clamp(ctx.currentTime-epoch,0,sound.duration):from;}
+function timeLine(){
+  $('clock').textContent=position().toFixed(1)+' / '+sound.duration.toFixed(1)+' s';
+}
+function soundUI(){
+  $('play').innerHTML=playing?pauseIcon:playIcon;
+  label($('play'),playing?tr('暂停','Pause'):tr('播放','Play'));timeLine();
+}
+function stopAudio(pause=false){
+  ++playerVersion;
+  from=pause?position():0;playing=false;
+  cancelAnimationFrame(frame);
+  if(node){node.onended=null;try{node.stop();}catch{}node.disconnect();node=null;}
+  if(mode==='audio'&&!pause)highlight(-1);
+  soundUI();
+}
+function monitor(t){
+  if(!playing)return;
+  if(t-monitor.last>32){
+    monitor.last=t;timeLine();highlight(Math.min(51,Math.floor(position()*52/sound.duration)));
+  }
+  frame=requestAnimationFrame(monitor);
+}
+$('play').onclick=async()=>{
+  if(live)return;
+  if(playing){stopAudio(true);return;}
+  const version=++playerVersion;
+  try{
+    ctx??=new AudioContext();await ctx.resume();
+    if(version!==playerVersion||mode!=='audio')return;
+    const ch=audioData.channels;
+    const buffer=ctx.createBuffer(ch.length,ch[0].length,audioData.sampleRate);
+    ch.forEach((c,i)=>buffer.copyToChannel(c,i));
+    node=ctx.createBufferSource();node.buffer=buffer;
+    node.connect(ctx.destination);
+    if(from>=sound.duration)from=0;
+    epoch=ctx.currentTime-from;
+    node.onended=()=>{if(version===playerVersion)stopAudio();};
+    node.start(0,from);playing=true;soundUI();
+    monitor.last=-100;frame=requestAnimationFrame(monitor);
+  }catch{
+    stopAudio();$('audioNotice').textContent=tr('无法播放。请使用支持 Web Audio 的浏览器。','Playback needs a browser with Web Audio support.');
+  }
+};
+function replaceAudio(pcm,name,take=false){
+  const profile=audioProfile(pcm.channels,pcm.sampleRate);
+  stopAudio();sound=profile;audioData=pcm;customAudio=name;recorded=take;
+  $('audioNotice').textContent='';
+  if(mode==='audio'){copyForMode();chart();}
+}
+async function importSound(f){
+  if(!f||live)return;
+  const version=++fileVersion;
+  const msg=$('audioNotice');
+  stopAudio();
+  if(f.size>32*1024*1024){msg.textContent=tr('请选择不超过 32 MB 的录音。','Choose a recording up to 32 MB.');return;}
+  msg.textContent=tr('正在本地解码…','Decoding locally…');
+  try{
+    const decoder=new OfflineAudioContext(2,1,24000);
+    const data=await decoder.decodeAudioData(await f.arrayBuffer());
+    if(version!==fileVersion)return;
+    const channels=Array.from({length:data.numberOfChannels},(_,i)=>data.getChannelData(i));
+    replaceAudio({channels,sampleRate:data.sampleRate},f.name);
+  }catch(e){
+    if(version!==fileVersion)return;
+    msg.textContent=e.message==='silent'?tr('录音为静音，已保留上一件作品。','Silent file. The previous model is unchanged.'):
+    tr('无法解码，请尝试 WAV 或 MP3。已保留上一件作品。','Could not decode the file. Try a WAV or MP3. Previous model kept.');
+  }
+}
+$('dropAudio').onclick=()=>$('soundFile').click();
+$('soundFile').onchange=e=>{importSound(e.target.files[0]);e.target.value='';};
+$('dropAudio').ondragover=e=>{e.preventDefault();$('dropAudio').classList.add('drag');};
+$('dropAudio').ondragleave=()=>$('dropAudio').classList.remove('drag');
+$('dropAudio').ondrop=e=>{e.preventDefault();$('dropAudio').classList.remove('drag');importSound(e.dataTransfer.files[0]);};
+$('sampleAudio').onclick=()=>{fileVersion++;replaceAudio(demoAudio(),'');};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpin();if(playing)stopAudio(true);}});
+
+// One short take at a time. A cancelled permission request cannot revive a session.
+const MAX_TAKE=60;
+let live=null, recorded=false;
+function micUI(){
+  const waiting=live&&!live.ready;
+  $('mic').classList.toggle('recording',!!live);
+  $('mic').disabled=!!waiting;
+  $('mic').querySelector('span').textContent=waiting?tr('等待授权','Connecting…'):live?tr('停止录音','Stop recording'):tr('开始录音','Record');
+  $('discard').hidden=$('recorder').hidden=$('micTime').hidden=!live;
+  $('dropAudio').hidden=$('player').hidden=!!live;
+  $('play').disabled=$('soundFile').disabled=!!live;
+  $('wav').hidden=!recorded;
+  if(recorded){
+    $('track').textContent=tr('麦克风录音','Mic recording');
+    $('track').title=$('track').textContent;
+    $('sampleAudio').textContent=tr('清除录音','Clear take');
+  }else $('sampleAudio').textContent=tr('载入示例','Load demo');
+  $('micStatus').textContent=waiting?tr('请允许麦克风访问','Allow microphone access'):live?tr('正在录音 · 仅本地','Recording locally'):'';
+  if(waiting){
+    $('micTime').textContent='0.0 / 60 s';
+    $('meter').firstElementChild.style.width='0%';
+  }
+}
+function releaseStream(stream){
+  if(stream)for(const track of stream.getTracks())track.stop();
+}
+function endTake(keep,notice=''){
+  const s=live;if(!s)return;
+  live=null;
+  clearTimeout(s.limit);clearInterval(s.timer);
+  releaseStream(s.stream);
+  if(s.sink?.port){s.sink.port.onmessage=null;s.sink.port.close();}
+  if(s.sink)s.sink.onaudioprocess=null;
+  for(const n of [s.input,s.sink,s.mute])n?.disconnect();
+  if(s.ac&&s.ac.state!=='closed')s.ac.close().catch(()=>{});
+  sound=s.previous;
+  if(keep){
+    if(!s.n)notice=tr('尚未收到声音，请再录一次。','No samples received. Try again.');
+    else try{
+      replaceAudio({channels:[s.buf.slice(0,s.n)],sampleRate:s.rate},'microphone',true);
+    }catch{
+      notice=tr('未检测到声音，已保留上一件作品。','No sound detected. Previous work kept.');
+    }
+  }
+  $('audioNotice').textContent=notice;
+  copyForMode();chart();
+}
+function receive(s,data){
+  if(live!==s||!data?.length)return;
+  const part=data.subarray(0,s.buf.length-s.n);
+  s.buf.set(part,s.n);s.n+=part.length;
+  let energy=0;
+  for(const x of part)energy+=x*x;
+  s.level=Math.max(s.level*.88,Math.sqrt(energy/(part.length||1)));
+  if(s.n===s.buf.length)endTake(true);
+}
+function previewTake(s){
+  if(live!==s||!s.n||s.last===s.n)return;
+  s.last=s.n;
+  const progress=s.n/s.rate;
+  $('micTime').textContent=progress.toFixed(1)+' / '+MAX_TAKE+' s';
+  $('meter').firstElementChild.style.width=clamp(100+32*Math.log10(s.level+.00001),0,100)+'%';
+  try{
+    sound=audioProfile([s.buf.subarray(0,s.n)],s.rate);
+  }catch{
+    sound={values:Array(52).fill(0),duration:progress,peak:0};
+  }
+  chart(true);
+}
+// A small worklet batches mono samples off the UI thread. Its output stays silent.
+async function microphoneNode(s){
+  const ac=s.ac;
+  if(ac.audioWorklet&&typeof AudioWorkletNode!=='undefined'){
+    const src=`class ClayInput extends AudioWorkletProcessor {
+      constructor(){super();this.block=new Float32Array(1024);this.at=0;}
+      process(inputs){
+        const a=inputs[0][0];
+        if(a)for(let i=0;i<a.length;i++){
+          this.block[this.at++]=a[i];
+          if(this.at===this.block.length){
+            this.port.postMessage(this.block);this.at=0;
+          }
+        }
+        return true;
+      }
+    }
+    registerProcessor('clay-input',ClayInput);`;
+    const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+    try{
+      await ac.audioWorklet.addModule(url);
+      if(live!==s)return;
+      const sink=new AudioWorkletNode(ac,'clay-input',{channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]});
+      sink.port.onmessage=e=>receive(s,e.data);
+      sink.onprocessorerror=()=>{if(live===s)endTake(false,tr('录音中断，请重试。','Recording interrupted. Try again.'));};
+      return sink;
+    }catch{if(live!==s)return;}
+    finally{URL.revokeObjectURL(url);}
+  }
+  // Some local file viewers allow capture but no blob worklet modules.
+  const fallback=ac.createScriptProcessor(1024,1,1);
+  fallback.onaudioprocess=e=>receive(s,e.inputBuffer.getChannelData(0));
+  return fallback;
+}
+async function startTake(){
+  if(mode!=='audio'||live)return;
+  if(!navigator.mediaDevices?.getUserMedia||!window.AudioContext){
+    $('audioNotice').textContent=tr('当前页面无法访问麦克风。请在浏览器中使用 HTTPS 或 localhost 打开，或导入音频。','Microphone unavailable. Open via HTTPS or localhost, or load a file.');
+    return;
+  }
+  ++fileVersion;stopAudio();stopSpin();
+  const s=live={previous:sound,n:0,last:0,level:0,ready:false};
+  $('audioNotice').textContent='';copyForMode();
+  try{
+    const ac=s.ac=new AudioContext();
+    const resume=ac.resume().catch(()=>null);
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,autoGainControl:false},video:false});
+    if(live!==s){releaseStream(stream);return;}
+    s.stream=stream;
+    for(const track of stream.getTracks())track.addEventListener('ended',()=>{
+      if(live===s)endTake(false,tr('麦克风连接中断。','Microphone disconnected.'));
+    },{once:true});
+    s.limit=setTimeout(()=>{if(live===s)endTake(s.n>0,tr('采集等待超时，请重试。','Input timed out. Try again.'));},10000);
+    await resume;if(live!==s)return;
+    if(ac.state!=='running'||!stream.active)throw Error('inactive');
+    s.rate=ac.sampleRate;s.buf=new Float32Array(MAX_TAKE*s.rate);
+    s.input=ac.createMediaStreamSource(stream);
+    s.sink=await microphoneNode(s);if(live!==s)return;
+    s.mute=ac.createGain();s.mute.gain.value=0;
+    s.input.connect(s.sink).connect(s.mute).connect(ac.destination);
+    clearTimeout(s.limit);s.ready=true;micUI();
+    s.timer=setInterval(()=>previewTake(s),105);
+    s.limit=setTimeout(()=>{if(live===s)endTake(true);},MAX_TAKE*1000);
+  }catch(e){
+    if(live!==s)return;
+    const msg=e.name==='NotAllowedError'||e.name==='SecurityError'?
+      tr('未获麦克风权限。请在浏览器的站点设置中允许录音，或导入音频。','Microphone permission denied. Allow access in site settings or load a file.'):
+      e.name==='NotFoundError'?tr('未找到麦克风，可以导入音频。','No microphone found. Load an audio file instead.'):
+      tr('无法连接麦克风，请检查设备和权限后重试。','Could not start the microphone. Check the device and permissions.');
+    endTake(false,msg);
+  }
+}
+$('mic').onclick=()=>live?endTake(true):startTake();
+$('discard').onclick=()=>endTake(false);
+function abandonTake(){if(live)endTake(false,tr('录音已取消，保留了之前的作品。','Recording cancelled. Previous work kept.'));}
+window.addEventListener('pagehide',abandonTake);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)abandonTake();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&live)abandonTake();});
+function encodeWav(pcm,rate){
+  const buf=new ArrayBuffer(44+pcm.length*2),d=new DataView(buf);
+  function ascii(at,str){for(let i=0;i<str.length;i++)d.setUint8(at+i,str.charCodeAt(i));}
+  ascii(0,'RIFF');d.setUint32(4,buf.byteLength-8,true);ascii(8,'WAVEfmt ');
+  d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
+  d.setUint32(24,rate,true);d.setUint32(28,rate*2,true);
+  d.setUint16(32,2,true);d.setUint16(34,16,true);ascii(36,'data');d.setUint32(40,pcm.length*2,true);
+  for(let i=0;i<pcm.length;i++)d.setInt16(44+i*2,Math.round(clamp(pcm[i],-1,1)*32767),true);
+  return buf;
+}
+$('wav').onclick=()=>{
+  if(recorded&&!live)save(new Blob([encodeWav(audioData.channels[0],audioData.sampleRate)],{type:'audio/wav'}),'DataClay-voice.wav');
+};
+
+// The same radius applies on both sides of the axis. Resample sparse pointer
+// events between heights so even very fast strokes leave a continuous profile.
+function drawTemplate(index){
+  return Array.from({length:52},(_,i)=>{
+    const t=i/51;
+    if(index===1)return 41+19*Math.cos(t*8.7)+26*t+10*Math.sin(t*14);
+    if(index===2)return 28+57*Math.sin(t*3.5+.13)**2+8*Math.sin(t*16);
+    return 21+64*Math.exp(-((t-.32)**2)/.041)+34*Math.exp(-((t-.7)**2)/.014)+19*t**8;
+  });
+}
+const pad=$('pad');
+let padFocus=-1,queued=0;
+function xy(w,h,i,v,side=1){
+  const dx=Math.min(w*.42,h*.84);
+  return [w/2+side*dx*(.14+v*.0027)/.41,12+(h-24)*(1-i/51)];
+}
+function drawPad(){
+  const w=pad.clientWidth,h=pad.clientHeight;
+  if(!w||!h)return;
+  if(pad.width!==2*w||pad.height!==2*h){pad.width=2*w;pad.height=2*h;}
+  const g=pad.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,h);
+  function line(x,y,u,v,c){
+    g.strokeStyle=c;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
+  }
+  g.lineWidth=.75;
+  for(let j=-9;j<10;j++)line(w/2+j*23,0,w/2+j*23,h,'#eae6db');
+  for(let j=0;j<=6;j++)line(0,12+(h-24)*j/6,w,12+(h-24)*j/6,'#e5e1d6');
+  g.beginPath();
+  for(let i=0;i<52;i++)g.lineTo(...xy(w,h,i,curve[i]));
+  for(let i=51;i>=0;i--)g.lineTo(...xy(w,h,i,curve[i],-1));
+  g.closePath();
+  g.fillStyle='rgba(170,95,58,.115)';g.fill();g.strokeStyle='#b45e37';
+  g.lineWidth=1.8;g.lineJoin='round';g.stroke();
+  g.setLineDash([3,4]);g.lineWidth=1;
+  line(w*.5,0,w*.5,h,'#948777');g.setLineDash([]);
+  if(padFocus>=0){
+    const a=xy(w,h,padFocus,curve[padFocus],-1),b=xy(w,h,padFocus,curve[padFocus]);
+    line(...a,...b,'#a45a35');
+    for(const p of [a,b]){g.beginPath();g.arc(...p,4,0,2*Math.PI);g.fillStyle='#aa522d';g.fill();}
+  }
+}
+function remember(){
+  historyStack.push({curve:curve.slice(),edited,templateIndex});
+  if(historyStack.length>50)historyStack.shift();
+  $('undo').disabled=false;
+}
+function drawChanged(){
+  drawPad();
+  if(queued)return;
+  queued=requestAnimationFrame(()=>{
+    queued=0;if(mode!=='draw')return;
+    chart(true);if(padFocus>=0)highlight(padFocus);
+  });
+}
+function samplePoint(e){
+  const b=pad.getBoundingClientRect(),x=e.clientX-b.left-1,y=e.clientY-b.top-1;
+  const idx=clamp(Math.round(51*(1-(y-12)/(pad.clientHeight-24))),0,51);
+  const d=Math.abs(x-pad.clientWidth/2)/Math.min(pad.clientWidth*.42,pad.clientHeight*.84);
+  const v=clamp((d*.41-.14)/.0027,0,100);
+  const old=drawPoint?.idx??idx;
+  for(let i=Math.min(old,idx);i<=Math.max(old,idx);i++){
+    const f=idx===old?1:(i-old)/(idx-old);
+    curve[i]=v*f+(drawPoint?.v??v)*(1-f);
+  }
+  padFocus=idx;drawPoint={idx,v,id:e.pointerId};edited=true;drawChanged();
+}
+pad.onpointerdown=e=>{
+  if(drawPoint||e.button!==0)return;
+  e.preventDefault();pad.focus({preventScroll:true});pad.setPointerCapture(e.pointerId);remember();samplePoint(e);
+};
+pad.onpointermove=e=>{if(drawPoint?.id===e.pointerId)samplePoint(e);};
+pad.onpointerup=e=>{if(drawPoint?.id===e.pointerId)samplePoint(e);};
+pad.onlostpointercapture=()=>{drawPoint=null;padFocus=-1;drawPad();if(mode==='draw')highlight(-1);};
+pad.onblur=()=>{padFocus=-1;drawPad();if(mode==='draw')highlight(-1);};
+pad.onkeydown=e=>{
+  if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();if(padFocus<0)padFocus=25;
+  if(e.key==='ArrowUp'||e.key==='ArrowDown')padFocus=clamp(padFocus+(e.key==='ArrowUp'?1:-1),0,51);
+  else{remember();curve[padFocus]=clamp(curve[padFocus]+(e.key==='ArrowRight'?4:-4),0,100);edited=true;}
+  drawChanged();
+};
+$('undo').onclick=()=>{
+  const item=historyStack.pop();if(!item)return;
+  ({curve,edited,templateIndex}=item);drawChanged();$('undo').disabled=!historyStack.length;
+};
+$('smooth').onclick=()=>{
+  remember();edited=true;
+  curve=curve.map((_,i)=>[1,4,6,4,1].reduce((s,n,k)=>s+n*curve[clamp(i+k-2,0,51)],0)/16);
+  drawChanged();
+};
+$('clear').onclick=()=>{remember();edited=true;curve=Array(52).fill(42);drawChanged();};
+$('sampleDraw').onclick=()=>{remember();edited=false;templateIndex=(templateIndex+1)%3;curve=drawTemplate(templateIndex);drawChanged();};
+
+// Neither filenames nor typed phrases are included in exported files.
+function save(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function baseName(){return 'DataClay-'+mode+'-'+state.height+'mm';}
+let saving3MF=false;
+$('mf').onclick=async()=>{
+  if(saving3MF||live)return;
+  const mesh=model,opts={...state,week:-1},name=baseName()+'.3mf',tab=mode;
+  const button=$('mf'),status=$('exportStatus');
+  saving3MF=true;button.disabled=true;button.setAttribute('aria-busy','true');
+  status.textContent=tr('生成彩色 3MF…','Building 3MF…');
+  try{
+    const c=document.createElement('canvas');c.width=c.height=480;
+    paint(c,mesh,opts);
+    const png=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+    const bytes=export3MF(mesh,opts.lut,opts.height,png?new Uint8Array(await png.arrayBuffer()):null);
+    save(new Blob([bytes],{type:'model/3mf'}),name);
+    if(tab===mode)status.textContent=tr('已生成彩色 3MF · 含顶点颜色与模型预览','Color 3MF ready · Vertex colors and thumbnail');
+  }catch{
+    if(tab===mode)status.textContent=tr('导出失败，请重新尝试。','Could not export. Please retry.');
+  }finally{
+    saving3MF=false;button.removeAttribute('aria-busy');copyForMode();
+  }
+};
+$('stl').onclick=()=>save(new Blob([binarySTL(model)],{type:'model/stl'}),baseName()+'.stl');
+$('png').onclick=()=>{
+  const name=baseName();
+  const c=document.createElement('canvas');c.width=1400;c.height=1500;
+  const g=c.getContext('2d'),v=document.createElement('canvas');
+  v.width=1400;v.height=1210;
+  paint(v,model,{...state,week:-1});
+  g.drawImage(v,0,0);g.fillStyle='#fbfaf6';g.fillRect(0,1210,1400,290);
+  g.fillStyle='#252820';g.font='bold 44px sans-serif';g.fillText('DataClay',65,86);
+  g.font='25px monospace';g.textAlign='right';
+  g.fillText(mode.toUpperCase()+'   /   '+state.height+' mm',1335,83);
+  g.textAlign='left';g.font='bold 30px sans-serif';g.fillText($('total').textContent,65,1283,750);
+  g.textAlign='right';g.font='25px monospace';g.fillStyle='#655f52';
+  g.fillText('Ø '+(2*model.radius).toFixed(1)+' mm   /   '+state.twist+'°',1335,1283);
+  const s=getValues(),mx=mode==='git'?Math.max(...s):100;
+  s.forEach((v,i)=>{
+    const bar=Math.max(5,(mode==='git'?Math.sqrt(v/mx):v/mx)*116);
+    g.fillStyle=v?barColor(i,false):'#dedacf';
+    g.fillRect(65+i*24.5,mode==='audio'?1376-bar/2:1434-bar,19,bar);
+  });
+  c.toBlob(blob=>save(blob,name+'.png'));
+};
+
+function language(v){
+  en=v;document.documentElement.lang=en?'en':'zh-CN';$('lang').textContent=tr('English','中文');
+  document.querySelectorAll('[data-en]').forEach(e=>e.textContent=en?e.dataset.en:e.dataset.zh);
+  if($('source').options[3])$('source').options[3].textContent=tr('我的提交记录','My Git history');
+  syncColor();
+  label($('reset'),tr('重置视角','Reset view'));
+  label($bars,tr('用方向键查看各段','Arrow keys to explore each band'));
+  $('len').textContent=[...$('words').value.normalize('NFC')].length+' / 240';
+  copyForMode();spinUI();chart();
+}
+$('guideButton').onclick=()=>$('guide').showModal();
+$('guideClose').onclick=()=>$('guide').close();
+document.querySelectorAll('[data-en]').forEach(e=>e.dataset.zh=e.textContent);
+$('lang').onclick=()=>language(!en);
+for(const key of ['height','twist','amp'])$(key).value=state[key];
+switchMode(location.hash.slice(1));
+language(!navigator.language.toLowerCase().startsWith('zh'));
+new ResizeObserver(()=>render()).observe($canvas);
+new ResizeObserver(()=>{if(mode==='draw')drawPad();}).observe($('pad'));
+
+</script>
+</body>
+</html>
